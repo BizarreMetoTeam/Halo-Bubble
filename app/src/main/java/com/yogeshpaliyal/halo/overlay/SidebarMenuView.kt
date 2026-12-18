@@ -150,12 +150,6 @@ class SidebarMenuView(
     }
     private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFF5A5F") }
     private val badgeRim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val countText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = px(10f)
-        isFakeBoldText = true
-        textAlign = Paint.Align.CENTER
-    }
     private val closeLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -593,32 +587,24 @@ class SidebarMenuView(
         }
     }
 
-    /** Close-all button at the foot of the favourites: a cross, dimmed with nothing open. */
+    /** Close-all at the foot of the column: a thin cross, dimmed with nothing open. */
     private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float, divider: Boolean) {
         val active = floatingOpen > 0
-        val f = fade * if (active) 1f else 0.45f
+        val f = fade * if (active) 0.9f else 0.35f
         val r = iconSize * 0.42f
-        if (closeHover) canvas.drawCircle(x, y, r * 1.5f, glow)
-        // A thin divider between the apps and the button.
+        if (closeHover) canvas.drawCircle(x, y, r * 1.3f, glow)
         closeLine.color = theme.hintText
-        closeLine.alpha = (fade * 70).toInt()
-        closeLine.strokeWidth = px(1.5f)
+        // A thin divider between the apps and the cross.
+        closeLine.alpha = (fade * 60).toInt()
+        closeLine.strokeWidth = px(1f)
         val dy = y - cell / 2f - closeGap / 2f
-        if (divider) canvas.drawLine(x - colW * 0.28f, dy, x + colW * 0.28f, dy, closeLine)
-        closeLine.strokeWidth = px(2.5f)
+        if (divider) canvas.drawLine(x - colW * 0.22f, dy, x + colW * 0.22f, dy, closeLine)
+        closeLine.strokeWidth = px(2f)
         closeLine.alpha = (f * 255).toInt()
-        canvas.drawCircle(x, y, r, closeLine)
-        val a = r * 0.42f
+        val a = r * 0.36f
         canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
         canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
-        if (active && fade > 0.5f) {
-            val bx = x + r * 0.85f
-            val by = y - r * 0.85f
-            canvas.drawCircle(bx, by, px(9f), badgeRim)
-            canvas.drawCircle(bx, by, px(7.5f), badgePaint)
-            val n = if (floatingOpen > 9) "9+" else floatingOpen.toString()
-            canvas.drawText(n, bx, by - (countText.descent() + countText.ascent()) / 2f, countText)
-        }
+        closeLine.strokeWidth = px(2.5f)
     }
 
     /** Name in a pill just past the outermost column, level with the highlighted item. */

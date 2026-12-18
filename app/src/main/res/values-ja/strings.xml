@@ -253,53 +253,6 @@
         <item quantity="other">これまでに Halo でアプリを %d 回切り替えました。使うほど解放されます。</item>
     </plurals>
 
-    <!-- Recap -->
-    <string name="recap_week">7 日間</string>
-    <string name="recap_month">30 日間</string>
-    <string name="recap_close">閉じる</string>
-    <string name="recap_empty_title">まとめを準備中</string>
-    <string name="recap_empty_body">数日間 Halo でアプリを切り替えてから、ハイライトを見に来てください。</string>
-    <string name="recap_total_week">今週のアプリ切り替え</string>
-    <string name="recap_total_month">今月のアプリ切り替え</string>
-    <string name="recap_total_unit">回 (Halo)</string>
-    <string name="recap_top_title">よく開いたアプリ</string>
-    <string name="recap_duo_title">いつものコンビ</string>
-    <string name="recap_duo_none">まだコンビはありません。2 つのアプリを何度か行き来してみてください。</string>
-    <string name="recap_rhythm_early">朝型</string>
-    <string name="recap_rhythm_day">昼型</string>
-    <string name="recap_rhythm_evening">夕方型</string>
-    <string name="recap_rhythm_night">夜型</string>
-    <string name="recap_peak_hour">いちばん多いのは %s ごろ</string>
-    <string name="recap_style_dial">ダイヤル派</string>
-    <string name="recap_style_tap">タップ派</string>
-    <string name="recap_style_double">ダブルタップ派</string>
-    <string name="recap_kind_dial">ダイヤル</string>
-    <string name="recap_kind_tap">タップ</string>
-    <string name="recap_kind_double">ダブルタップ</string>
-    <string name="recap_share">まとめをシェア</string>
-    <string name="recap_reset">まとめのデータをリセット</string>
-    <string name="recap_private">まとめは端末内の集計から作られます。何もアップロードされません。</string>
-    <string name="recap_share_text">Halo で作成 (フローティング アプリスイッチャー): https://play.google.com/store/apps/details?id=com.yogeshpaliyal.halo #HaloRecap</string>
-    <string name="recap_card_week">Halo との 1 週間</string>
-    <string name="recap_card_month">Halo との 1 か月</string>
-    <string name="recap_card_credit">Halo · 無料のオープンソース アプリスイッチャー</string>
-    <string name="recap_card_title">Halo のまとめ</string>
-    <plurals name="recap_active_days">
-        <item quantity="other">%d 日間で</item>
-    </plurals>
-    <plurals name="recap_duo_count">
-        <item quantity="other">この 2 つを %d 回行き来</item>
-    </plurals>
-    <plurals name="recap_streak">
-        <item quantity="other">%d 日連続</item>
-    </plurals>
-    <plurals name="recap_card_body">
-        <item quantity="other">これまで %d 回 · ハイライトを見る</item>
-    </plurals>
-    <string name="share_layout_summary">まとめ</string>
-    <string name="share_layout_top">トップアプリ</string>
-    <string name="share_layout_duo">コンビ</string>
-    <string name="share_layout_rhythm">リズム</string>
     <string name="community">コミュニティ</string>
     <string name="tap_open_app">アプリを開く</string>
     <string name="tap_open_app_desc">選んだアプリやクイック操作を開きます</string>
@@ -311,7 +264,6 @@
     <string name="pick_one_app">アプリかクイック操作を 1 つ選択</string>
     <!-- Settings group headers -->
     <string name="group_tap_actions">タップ操作</string>
-    <string name="group_hold">長押し</string>
     <string name="group_dial_sliders">ダイヤルのスライダー</string>
     <string name="group_look">見た目</string>
     <string name="group_position">位置</string>

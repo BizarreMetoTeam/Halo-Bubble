@@ -15,12 +15,13 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.yogeshpaliyal.halo"
+        // Its own id, so Halo Bubble installs next to the original Halo instead of over it.
+        applicationId = "com.bizarremetoteam.halobubble"
         minSdk = 26
         targetSdk = 36
         // Bumped by the "Release" GitHub workflow; don't edit by hand unless you mean it.
-        versionCode = 14
-        versionName = "0.1.13"
+        versionCode = 15
+        versionName = "1.0.0"
     }
 
     signingConfigs {
@@ -46,10 +47,12 @@ android {
         // Debug installs next to the Play/release app: its own package, name and icon.
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-bubble-debug"
+            versionNameSuffix = "-debug"
         }
         release {
-            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
+            // No release keystore (this fork's CI has none): sign with the committed key above,
+            // so release APKs install and update over each other.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

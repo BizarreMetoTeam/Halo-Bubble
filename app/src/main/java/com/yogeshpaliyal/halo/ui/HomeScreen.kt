@@ -201,7 +201,6 @@ fun HomeScreen() {
     var accessory by remember { mutableStateOf(Prefs.bubbleAccessory(context)) }
     val switches = remember(resumeTick) { Prefs.switchCount(context) }
     var showTutorial by remember { mutableStateOf(false) }
-    var showRecap by remember { mutableStateOf(false) }
     var avatar by remember { mutableStateOf(CustomAvatar.load(context)) }
     val scope = rememberCoroutineScope()
     // Android's photo picker: no storage permission, and only the chosen photo is shared.
@@ -249,6 +248,10 @@ fun HomeScreen() {
     var sidebarOffset by remember { mutableFloatStateOf(Prefs.sidebarOffset(context)) }
     var sidebarRows by remember { mutableIntStateOf(Prefs.sidebarRows(context)) }
     var handlePosition by remember { mutableFloatStateOf(Prefs.handlePosition(context)) }
+    var handleOnRight by remember { mutableStateOf(Prefs.bubbleOnRight(context)) }
+    // The edge handle replaces the bubble: bubble-only settings and the bubble tutorial step aside.
+    val handleMode = trigger == TriggerStyle.HANDLE
+    val sidebarMode = handleMode || menuStyle == MenuStyle.SIDEBAR
     val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
     val openBubbleSettings = {
         runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
@@ -273,6 +276,22 @@ fun HomeScreen() {
                 notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             })
         }
+    }
+
+    // Menu colours and icon shapes: on the Appearance page, or on home with the edge handle.
+    val menuLookCard: @Composable () -> Unit = {
+        DialThemeCard(
+            theme = dialTheme,
+            palette = bubblePalette,
+            onTheme = { dialTheme = it; Prefs.setDialTheme(context, it) },
+            iconShape = iconShape,
+            onIconShape = { iconShape = it; Prefs.setIconShape(context, it) },
+            themedIcons = themedIcons,
+            onThemedIcons = { themedIcons = it; Prefs.setThemedIcons(context, it) },
+            dialSize = dialSize,
+            onDialSize = { dialSize = it; Prefs.setDialSize(context, it) },
+            showDialSize = !sidebarMode,
+        )
     }
 
     // One card, two places: basics on home, character and colours on their own screen.
@@ -394,7 +413,7 @@ fun HomeScreen() {
             }
             item {
                 // Once setup is done: offer the practice run until it's been done or dismissed.
-                AnimatedVisibility(visible = !tutorialDone && steps.none { !it.done }) {
+                AnimatedVisibility(visible = !tutorialDone && !handleMode && steps.none { !it.done }) {
                     TutorialCard(
                         onStart = { showTutorial = true },
                         onDismiss = { tutorialDone = true; Prefs.setTutorialDone(context) },
@@ -424,11 +443,13 @@ fun HomeScreen() {
                     },
                 )
             }
-            item {
-                StyleTeaserCard(bubbleCharacter, bubblePalette, avatar, accessory) { page = Page.APPEARANCE }
-            }
-            if (switches > 0) {
-                item { RecapCard(switches) { showRecap = true } }
+            if (handleMode) {
+                // No bubble to dress up: just the menu's colours and icons, right here.
+                item { Section(stringResource(R.string.menu_look)) { menuLookCard() } }
+            } else {
+                item {
+                    StyleTeaserCard(bubbleCharacter, bubblePalette, avatar, accessory) { page = Page.APPEARANCE }
+                }
             }
             item {
                 Section(stringResource(R.string.gestures)) {
@@ -470,6 +491,8 @@ fun HomeScreen() {
                     onSidebarRows = { sidebarRows = it; Prefs.setSidebarRows(context, it) },
                     handlePosition = handlePosition,
                     onHandlePosition = { handlePosition = it; Prefs.setHandlePosition(context, it) },
+                    handleOnRight = handleOnRight,
+                    onHandleSide = { handleOnRight = it; Prefs.setBubbleOnRight(context, it) },
                 )
                 }
             }
@@ -493,7 +516,13 @@ fun HomeScreen() {
                     )
                 }
             }
-            item { Section(stringResource(R.string.bubble)) { bubbleCard(BubbleSection.BASICS) } }
+            item {
+                if (handleMode) {
+                    Section(stringResource(R.string.trigger_handle)) { bubbleCard(BubbleSection.EDGE) }
+                } else {
+                    Section(stringResource(R.string.bubble)) { bubbleCard(BubbleSection.BASICS) }
+                }
+            }
             item {
                 Section(stringResource(R.string.recents_title)) {
                 RecentsCard(
@@ -517,30 +546,13 @@ fun HomeScreen() {
 
                 Page.APPEARANCE -> {
                     item { Section(stringResource(R.string.bubble)) { bubbleCard(BubbleSection.APPEARANCE) } }
-                    item {
-                        Section(stringResource(R.string.dial_title)) {
-                            DialThemeCard(
-                                theme = dialTheme,
-                                palette = bubblePalette,
-                                onTheme = { dialTheme = it; Prefs.setDialTheme(context, it) },
-                                iconShape = iconShape,
-                                onIconShape = { iconShape = it; Prefs.setIconShape(context, it) },
-                                themedIcons = themedIcons,
-                                onThemedIcons = { themedIcons = it; Prefs.setThemedIcons(context, it) },
-                                dialSize = dialSize,
-                                onDialSize = { dialSize = it; Prefs.setDialSize(context, it) },
-                            )
-                        }
-                    }
+                    item { Section(stringResource(if (sidebarMode) R.string.menu_look else R.string.dial_title)) { menuLookCard() } }
                 }
             }
         }
         }
     }
 
-    if (showRecap) {
-        RecapDialog(bubbleCharacter, bubblePalette, avatar, accessory) { showRecap = false }
-    }
 
     if (showTutorial) {
         TutorialDialog(

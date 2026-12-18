@@ -40,7 +40,6 @@ import com.yogeshpaliyal.halo.data.AppRepository
 import com.yogeshpaliyal.halo.data.Folders
 import com.yogeshpaliyal.halo.data.Permissions
 import com.yogeshpaliyal.halo.data.Prefs
-import com.yogeshpaliyal.halo.data.Stats
 import com.yogeshpaliyal.halo.data.TapAction
 import com.yogeshpaliyal.halo.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,8 +58,7 @@ class HaloService : Service() {
     private var menuOwner: Dock? = null
     /** The edge handle, used instead of the bubble when the trigger setting says so. */
     private var handle: EdgeHandle? = null
-    /** The open menu came from the edge handle (it has no [menuOwner]). */
-    private var menuFromHandle = false
+
 
     /** Bubble width and height in px, from the size setting (shared by both bubbles). */
     private var bubbleSize = 0
@@ -467,7 +465,6 @@ class HaloService : Service() {
             maxRows = Prefs.sidebarRows(this),
         )
         addMenuWindow(view, tapMode, owner = null)
-        menuFromHandle = true
     }
 
     /** Puts a built menu on screen, full size, above everything. */
@@ -618,7 +615,6 @@ class HaloService : Service() {
         val owner = menuOwner
         menu = null
         menuOwner = null
-        menuFromHandle = false
         if (!animate) {
             closingMenus.forEach { runCatching { wm.removeView(it) } }
             closingMenus.clear()
@@ -697,25 +693,22 @@ class HaloService : Service() {
     // --- actions --------------------------------------------------------------------------
 
     /** Opens an app and counts the switch (it unlocks accessories; stays on the phone). */
-    private fun launch(app: AppEntry, kind: Stats.Kind) {
+    private fun launch(app: AppEntry) {
         // Floating windows on: open the app in a system bubble; anything that can't float opens as usual.
         val opened = (FloatingWindows.canOpen(this, app) && FloatingWindows.open(this, app)) || repo.launch(app)
-        if (opened) {
-            Prefs.addSwitch(this)
-            // Local tally for the Recap; quick actions aren't app switches.
-            if (app.isApp) Stats.record(this, app.key, kind)
-        }
+        // Counts switches for unlocking the bubble's accessories.
+        if (opened) Prefs.addSwitch(this)
     }
 
-    private fun perform(owner: Dock, action: TapAction, kind: Stats.Kind, appKey: String?) {
+    private fun perform(owner: Dock, action: TapAction, appKey: String?) {
         when (action) {
             // Quick toggle, like Alt+Tab.
-            TapAction.PREVIOUS_APP -> repo.recents(1).firstOrNull()?.let { launch(it, kind) }
+            TapAction.PREVIOUS_APP -> repo.recents(1).firstOrNull()?.let { launch(it) }
             // The one before that: tap and double tap cover your two latest apps.
-            TapAction.SECOND_APP -> repo.recents(2).getOrNull(1)?.let { launch(it, kind) }
+            TapAction.SECOND_APP -> repo.recents(2).getOrNull(1)?.let { launch(it) }
             TapAction.OPEN_MENU -> showMenu(owner, tapMode = true)
             // The app picked for this gesture; works for quick actions and work apps too.
-            TapAction.OPEN_APP -> appKey?.let(repo::entryFor)?.let { launch(it, kind) }
+            TapAction.OPEN_APP -> appKey?.let(repo::entryFor)?.let { launch(it) }
             TapAction.NOTHING -> Unit
         }
     }
@@ -733,7 +726,7 @@ class HaloService : Service() {
     private fun armTapMode(view: MenuOverlay) {
         view.onPick = { app ->
             removeMenu()
-            app?.let { launch(it, Stats.Kind.DIAL) }
+            app?.let { launch(it) }
         }
         view.onSnoozePick = { choice ->
             removeMenu()
@@ -907,10 +900,10 @@ class HaloService : Service() {
 
         // --- BubbleView.Listener ----------------------------------------------------------
 
-        override fun onTap() = perform(this, Prefs.tapAction(ctx), Stats.Kind.TAP, Prefs.tapApp(ctx))
+        override fun onTap() = perform(this, Prefs.tapAction(ctx), Prefs.tapApp(ctx))
 
         override fun onDoubleTap() =
-            perform(this, Prefs.doubleTapAction(ctx), Stats.Kind.DOUBLE, Prefs.doubleTapApp(ctx))
+            perform(this, Prefs.doubleTapAction(ctx), Prefs.doubleTapApp(ctx))
 
         override fun onTouchStart() {
             touching = true
@@ -987,7 +980,7 @@ class HaloService : Service() {
                 return
             }
             removeMenu()
-            target?.let { launch(it, Stats.Kind.DIAL) }
+            target?.let { launch(it) }
         }
 
         override fun onMenuCancel() {
@@ -1062,12 +1055,6 @@ class HaloService : Service() {
             runCatching { wm.updateViewLayout(v, params) }
         }
 
-        private fun clampY(y: Int): Int {
-            val (top, bottom) = safeInsets()
-            val max = screenSize().y - bottom - params.height
-            return if (max <= top) top else y.coerceIn(top, max)
-        }
-
         // The swipe only brings the sidebar in; the app is then chosen with a tap, so a quick
         // swipe never opens one by accident. The rest of the gesture is ignored.
         override fun onHandleOpen(rawX: Float, rawY: Float) = showHandleMenu(this, tapMode = true)
@@ -1079,18 +1066,6 @@ class HaloService : Service() {
         override fun onHandleCancel() = Unit
 
         override fun onHandleTap() = showHandleMenu(this, tapMode = true)
-
-        override fun onHandleDrag(rawY: Float) {
-            val v = view ?: return
-            params.y = clampY((rawY - params.height / 2f).toInt())
-            runCatching { wm.updateViewLayout(v, params) }
-        }
-
-        override fun onHandleDragEnd() {
-            val (top, bottom) = safeInsets()
-            val free = screenSize().y - top - bottom - params.height
-            if (free > 0) Prefs.setHandlePosition(ctx, (params.y - top).toFloat() / free)
-        }
     }
 
     // --- foreground notification ----------------------------------------------------------

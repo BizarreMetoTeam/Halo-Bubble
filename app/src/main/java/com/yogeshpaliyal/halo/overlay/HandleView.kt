@@ -19,8 +19,8 @@ import kotlin.math.abs
  * The "Edge handle" trigger: a thin line at the screen edge instead of the bubble, like the
  * smart sidebar on OnePlus phones.
  *
- * Swipe it inwards (or tap it) and the sidebar slides in, then tap an app. Sliding along the
- * line moves it up or down the edge.
+ * Swipe it inwards (or tap it) and the sidebar slides in, then tap an app. Its height is set in
+ * the app (a slider), so a slide along the line does nothing and can't move it by accident.
  */
 @SuppressLint("ViewConstructor")
 class HandleView(
@@ -36,12 +36,10 @@ class HandleView(
         fun onHandleRelease(rawX: Float, rawY: Float)
         fun onHandleCancel()
         fun onHandleTap()
-        /** Sliding along the edge: move the handle so its centre follows [rawY]. */
-        fun onHandleDrag(rawY: Float)
-        fun onHandleDragEnd()
     }
 
-    private enum class State { IDLE, PRESSED, OPEN, DRAG }
+    /** [IGNORED]: the finger slid along the edge instead of in; the rest of that touch does nothing. */
+    private enum class State { IDLE, PRESSED, OPEN, IGNORED }
 
     private var state = State.IDLE
     private var downX = 0f
@@ -102,19 +100,17 @@ class HandleView(
                             if (Prefs.haptics(context)) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             listener.onHandleOpen(event.rawX, event.rawY)
                         }
-                        abs(along) > slop * DRAG_SLOP && abs(along) > inward -> state = State.DRAG
+                        abs(along) > slop * DRAG_SLOP && abs(along) > inward -> state = State.IGNORED
                     }
                     State.OPEN -> listener.onHandleMove(event.rawX, event.rawY)
-                    State.DRAG -> listener.onHandleDrag(event.rawY)
-                    State.IDLE -> Unit
+                    State.IGNORED, State.IDLE -> Unit
                 }
             }
             MotionEvent.ACTION_UP -> {
                 when (state) {
                     State.PRESSED -> listener.onHandleTap()
                     State.OPEN -> listener.onHandleRelease(event.rawX, event.rawY)
-                    State.DRAG -> listener.onHandleDragEnd()
-                    State.IDLE -> Unit
+                    State.IGNORED, State.IDLE -> Unit
                 }
                 state = State.IDLE
                 invalidate()
@@ -122,7 +118,6 @@ class HandleView(
             MotionEvent.ACTION_CANCEL -> {
                 when (state) {
                     State.OPEN -> listener.onHandleCancel()
-                    State.DRAG -> listener.onHandleDragEnd()
                     else -> Unit
                 }
                 state = State.IDLE
@@ -140,7 +135,7 @@ class HandleView(
         private const val LINE_INSET_DP = 3f
         /** Share of the window's height the line covers. */
         private const val LINE_LENGTH = 0.62f
-        /** Swipe this many touch slops inwards to open; slide this many along to move. */
+        /** Swipe this many touch slops inwards to open; this many along the edge and it's ignored. */
         private const val OPEN_SLOP = 1.5f
         private const val DRAG_SLOP = 2f
     }

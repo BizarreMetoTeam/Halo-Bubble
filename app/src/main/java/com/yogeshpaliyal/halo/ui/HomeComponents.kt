@@ -663,59 +663,15 @@ fun GesturesCard(
     onSidebarRows: (Int) -> Unit,
     handlePosition: Float,
     onHandlePosition: (Float) -> Unit,
+    handleOnRight: Boolean,
+    onHandleSide: (Boolean) -> Unit,
 ) {
     val res = LocalContext.current.resources
+    val handle = trigger == TriggerStyle.HANDLE
+    val sidebar = handle || menuStyle == MenuStyle.SIDEBAR
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            HintCard(
-                SettingIcons.Hold,
-                stringResource(R.string.gesture_hold_title),
-                stringResource(R.string.gesture_hold_body),
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            )
-            HintCard(
-                SettingIcons.Drag,
-                stringResource(R.string.gesture_drag_title),
-                stringResource(R.string.gesture_drag_body),
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            )
-        }
-
-        SettingsGroup(stringResource(R.string.group_tap_actions)) {
-            ChoiceRow(
-                icon = SettingIcons.Tap,
-                title = stringResource(R.string.gesture_tap_title),
-                value = tapAction,
-                options = TapAction.entries,
-                label = { res.getString(it.labelRes) },
-                detail = { tapDetail(res, it, tapApp) },
-                optionIcon = ::tapIcon,
-                onSelect = onTapAction,
-            )
-            if (tapAction == TapAction.OPEN_APP) GestureAppRow(tapApp, onChooseTapApp)
-            ChoiceRow(
-                icon = SettingIcons.DoubleTap,
-                title = stringResource(R.string.gesture_double_title),
-                value = doubleTapAction,
-                options = TapAction.entries,
-                label = { res.getString(it.labelRes) },
-                detail = { tapDetail(res, it, doubleTapApp) },
-                optionIcon = ::tapIcon,
-                onSelect = onDoubleTapAction,
-            )
-            if (doubleTapAction == TapAction.OPEN_APP) GestureAppRow(doubleTapApp, onChooseDoubleTapApp)
-        }
-
-        SettingsGroup(stringResource(R.string.group_hold)) {
+        // How the menu opens: the bubble (hold, tap) or the edge handle (swipe in).
+        SettingsGroup(stringResource(R.string.group_open_menu)) {
             ChoiceRow(
                 icon = if (trigger == TriggerStyle.HANDLE) SettingIcons.Edge else SettingIcons.Hold,
                 title = stringResource(R.string.trigger),
@@ -726,7 +682,17 @@ fun GesturesCard(
                 optionIcon = { if (it == TriggerStyle.HANDLE) SettingIcons.Edge else SettingIcons.Hold },
                 onSelect = onTrigger,
             )
-            if (trigger == TriggerStyle.HANDLE) {
+            if (handle) {
+                ChoiceRow(
+                    icon = SettingIcons.BothEdges,
+                    title = stringResource(R.string.handle_side),
+                    value = handleOnRight,
+                    options = listOf(false, true),
+                    label = { res.getString(if (it) R.string.side_right else R.string.side_left) },
+                    detail = { res.getString(R.string.handle_side_body) },
+                    optionIcon = { SettingIcons.Edge },
+                    onSelect = onHandleSide,
+                )
                 SettingRow(
                     SettingIcons.Edge,
                     stringResource(R.string.handle_position),
@@ -750,11 +716,6 @@ fun GesturesCard(
                     valueRange = 0f..1f,
                     modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
                 )
-                SettingRow(
-                    SettingIcons.Sidebar,
-                    stringResource(R.string.menu_style),
-                    stringResource(R.string.menu_style_handle_detail),
-                )
             } else {
                 ChoiceRow(
                     icon = if (menuStyle == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial,
@@ -766,8 +727,28 @@ fun GesturesCard(
                     optionIcon = { if (it == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial },
                     onSelect = onMenuStyle,
                 )
+                ChoiceRow(
+                    icon = SettingIcons.Timer,
+                    title = stringResource(R.string.hold_delay),
+                    value = holdDelay,
+                    options = HoldDelay.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { res.getString(R.string.unit_ms, it.millis.toInt()) },
+                    optionIcon = ::delayIcon,
+                    onSelect = onHoldDelay,
+                )
             }
-            if (trigger == TriggerStyle.HANDLE || menuStyle == MenuStyle.SIDEBAR) {
+            SwitchRow(
+                SettingIcons.Haptics,
+                stringResource(R.string.haptics),
+                stringResource(R.string.haptics_body),
+                haptics,
+                onHaptics,
+            )
+        }
+
+        if (sidebar) {
+            SettingsGroup(stringResource(R.string.group_sidebar)) {
                 SettingRow(
                     SettingIcons.Sidebar,
                     stringResource(R.string.sidebar_position),
@@ -810,27 +791,61 @@ fun GesturesCard(
                     modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
                 )
             }
-            ChoiceRow(
-                icon = SettingIcons.Timer,
-                title = stringResource(R.string.hold_delay),
-                value = holdDelay,
-                options = HoldDelay.entries,
-                label = { res.getString(it.labelRes) },
-                detail = { res.getString(R.string.unit_ms, it.millis.toInt()) },
-                optionIcon = ::delayIcon,
-                onSelect = onHoldDelay,
-            )
-            SwitchRow(
-                SettingIcons.Haptics,
-                stringResource(R.string.haptics),
-                stringResource(R.string.haptics_body),
-                haptics,
-                onHaptics,
-            )
+        }
+
+        if (!handle) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HintCard(
+                    SettingIcons.Hold,
+                    stringResource(R.string.gesture_hold_title),
+                    stringResource(R.string.gesture_hold_body),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+                HintCard(
+                    SettingIcons.Drag,
+                    stringResource(R.string.gesture_drag_title),
+                    stringResource(R.string.gesture_drag_body),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
+
+            SettingsGroup(stringResource(R.string.group_tap_actions)) {
+                ChoiceRow(
+                    icon = SettingIcons.Tap,
+                    title = stringResource(R.string.gesture_tap_title),
+                    value = tapAction,
+                    options = TapAction.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { tapDetail(res, it, tapApp) },
+                    optionIcon = ::tapIcon,
+                    onSelect = onTapAction,
+                )
+                if (tapAction == TapAction.OPEN_APP) GestureAppRow(tapApp, onChooseTapApp)
+                ChoiceRow(
+                    icon = SettingIcons.DoubleTap,
+                    title = stringResource(R.string.gesture_double_title),
+                    value = doubleTapAction,
+                    options = TapAction.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { tapDetail(res, it, doubleTapApp) },
+                    optionIcon = ::tapIcon,
+                    onSelect = onDoubleTapAction,
+                )
+                if (doubleTapAction == TapAction.OPEN_APP) GestureAppRow(doubleTapApp, onChooseDoubleTapApp)
+            }
         }
 
         // The sidebar has no sliders.
-        if (menuStyle == MenuStyle.DIAL && trigger == TriggerStyle.BUBBLE) SettingsGroup(stringResource(R.string.group_dial_sliders)) {
+        if (!sidebar) SettingsGroup(stringResource(R.string.group_dial_sliders)) {
             SwitchRow(
                 SettingIcons.Brightness,
                 stringResource(R.string.brightness_slider),
@@ -865,6 +880,8 @@ enum class BubbleSection {
     APPEARANCE,
     /** Size, opacity, when to hide, notification dots: on the home screen. */
     BASICS,
+    /** Just when to hide and notification dots: what still applies to the edge handle. */
+    EDGE,
 }
 
 /** How the bubble looks, when it steps aside, and notification dots: one page each. */
@@ -949,10 +966,11 @@ fun BubbleCard(
             }
         }
 
-        BubbleSection.BASICS -> BubbleBasics(
+        BubbleSection.BASICS, BubbleSection.EDGE -> BubbleBasics(
             size, onSize, opacity, onOpacity, tuck, onTuck, dual, onDual, dualWideOnly, onDualWideOnly,
             hideFullscreen, onHideFullscreen,
             hiddenAppsCount, hasUsage, onChooseHiddenApps, dots, dotsAccess, onDots,
+            handleMode = section == BubbleSection.EDGE,
         )
     }
 }
@@ -978,63 +996,67 @@ private fun BubbleBasics(
     dots: Boolean,
     dotsAccess: Boolean,
     onDots: (Boolean) -> Unit,
+    handleMode: Boolean = false,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SettingsGroup(stringResource(R.string.group_look)) {
-            ChoiceRow(
-                icon = SettingIcons.Size,
-                title = stringResource(R.string.size),
-                value = size,
-                options = BubbleSize.entries,
-                label = { res.getString(it.labelRes) },
-                detail = { res.getString(R.string.unit_dp, it.dp) },
-                optionIcon = ::sizeIcon,
-                onSelect = onSize,
-            )
-            SettingRow(
-                SettingIcons.Opacity,
-                stringResource(R.string.opacity),
-                stringResource(R.string.opacity_body),
-            ) {
-                Text(
-                    stringResource(R.string.unit_percent, (opacity * 100).roundToInt()),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+        // The edge handle has no bubble to size, tuck or double up.
+        if (!handleMode) {
+            SettingsGroup(stringResource(R.string.group_look)) {
+                ChoiceRow(
+                    icon = SettingIcons.Size,
+                    title = stringResource(R.string.size),
+                    value = size,
+                    options = BubbleSize.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { res.getString(R.string.unit_dp, it.dp) },
+                    optionIcon = ::sizeIcon,
+                    onSelect = onSize,
+                )
+                SettingRow(
+                    SettingIcons.Opacity,
+                    stringResource(R.string.opacity),
+                    stringResource(R.string.opacity_body),
+                ) {
+                    Text(
+                        stringResource(R.string.unit_percent, (opacity * 100).roundToInt()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = opacity,
+                    onValueChange = onOpacity,
+                    valueRange = 0.3f..1f,
+                    steps = 6, // 30, 40, ... 100
+                    modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
                 )
             }
-            Slider(
-                value = opacity,
-                onValueChange = onOpacity,
-                valueRange = 0.3f..1f,
-                steps = 6, // 30, 40, ... 100
-                modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
-            )
-        }
 
-        SettingsGroup(stringResource(R.string.group_position)) {
-            SwitchRow(
-                SettingIcons.Edge,
-                stringResource(R.string.tuck_bubble),
-                stringResource(R.string.tuck_bubble_body),
-                tuck,
-                onTuck,
-            )
-            SwitchRow(
-                SettingIcons.BothEdges,
-                stringResource(R.string.dual_bubble),
-                stringResource(R.string.dual_bubble_body),
-                dual,
-                onDual,
-            )
-            if (dual) {
+            SettingsGroup(stringResource(R.string.group_position)) {
                 SwitchRow(
-                    SettingIcons.Tablet,
-                    stringResource(R.string.dual_bubble_wide_only),
-                    stringResource(R.string.dual_bubble_wide_only_body),
-                    dualWideOnly,
-                    onDualWideOnly,
+                    SettingIcons.Edge,
+                    stringResource(R.string.tuck_bubble),
+                    stringResource(R.string.tuck_bubble_body),
+                    tuck,
+                    onTuck,
                 )
+                SwitchRow(
+                    SettingIcons.BothEdges,
+                    stringResource(R.string.dual_bubble),
+                    stringResource(R.string.dual_bubble_body),
+                    dual,
+                    onDual,
+                )
+                if (dual) {
+                    SwitchRow(
+                        SettingIcons.Tablet,
+                        stringResource(R.string.dual_bubble_wide_only),
+                        stringResource(R.string.dual_bubble_wide_only_body),
+                        dualWideOnly,
+                        onDualWideOnly,
+                    )
+                }
             }
         }
 

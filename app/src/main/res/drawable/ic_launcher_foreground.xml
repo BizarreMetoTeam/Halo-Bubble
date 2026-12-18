@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A ring with a small dot in the middle: the bubble's own look. -->
+<!-- Halo Bubble: the Halo ring, with a small floating window (bubble) lifting off its corner. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,8 +9,11 @@
         android:fillColor="#00000000"
         android:strokeColor="#FFB9A8FF"
         android:strokeWidth="5"
-        android:pathData="M54,32 a22,22 0 1,0 0.01,0 z" />
+        android:pathData="M49,40 a19,19 0 1,0 0.01,0 z" />
+    <path
+        android:fillColor="#FFB9A8FF"
+        android:pathData="M49,54 a5,5 0 1,0 0.01,0 z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M54,47 a7,7 0 1,0 0.01,0 z" />
+        android:pathData="M71,28.5 a8.5,8.5 0 1,0 0.01,0 z" />
 </vector>

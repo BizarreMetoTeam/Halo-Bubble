@@ -1,22 +1,19 @@
-<p align="center"><img src="docs/social-card.jpg" alt="Halo: the one-thumb app switcher for Android, shown with its home screen and the radial menu open" width="100%"></p>
+<h1 align="center">Halo Bubble</h1>
 
-<h1 align="center">Halo: One-Thumb App Switcher</h1>
+<p align="center"><b>A fork of <a href="https://github.com/yogeshpaliyal/Halo">Halo</a> with floating windows, a sidebar and an edge handle.</b></p>
 
-<p align="center"><b>Hold the edge bubble, slide to an app, let go.</b><br>
-Switch between your apps with one thumb, without opening the recents screen.</p>
+Halo Bubble keeps everything Halo does and adds:
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=com.yogeshpaliyal.halo"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
-</p>
+- **Floating windows**: apps you open from the menu can open in a real Android bubble, like the Pixel
+  Launcher's **Bubble** option (Android 11+). A cross in the menu closes them all.
+- **Sidebar**: panels along the edge instead of the half-ring dial. It slides in and waits for a tap,
+  scrolls when you have many apps, and holds up to 24 favourites.
+- **Edge handle**: a thin line on the screen edge instead of the bubble, like the OnePlus smart
+  sidebar. Swipe it inwards and the sidebar slides in.
+- **Phone theme** colours from Material You, and a Ukrainian translation.
 
-<p align="center">
-  <a href="https://github.com/yogeshpaliyal/Halo/releases/latest"><img src="https://img.shields.io/github/v/release/yogeshpaliyal/Halo?label=latest&style=flat-square" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0 and later">
-  <img src="https://img.shields.io/badge/ads-none-5B47D6?style=flat-square" alt="No ads">
-  <img src="https://img.shields.io/badge/internet%20permission-none-5B47D6?style=flat-square" alt="No internet permission">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/yogeshpaliyal/Halo?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/sponsors/yogeshpaliyal"><img src="https://img.shields.io/github/sponsors/yogeshpaliyal?label=sponsor&logo=githubsponsors&style=flat-square&color=EA4AAA" alt="Sponsor on GitHub"></a>
-</p>
+It installs next to the original Halo (its own app id). Download the APK from
+[Releases](https://github.com/BizarreMetoTeam/Halo-Bubble/releases/latest).
 
 ---
 

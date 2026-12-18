@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: the Halo Bubble ring with its small bubble. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,8 +9,11 @@
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
         android:strokeWidth="2"
-        android:pathData="M12,4 a8,8 0 1,0 0.01,0 z" />
+        android:pathData="M10.5,7 a6.5,6.5 0 1,0 0.01,0 z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,9.5 a2.5,2.5 0 1,0 0.01,0 z" />
+        android:pathData="M10.5,11.6 a1.9,1.9 0 1,0 0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.3,3.1 a2.9,2.9 0 1,0 0.01,0 z" />
 </vector>

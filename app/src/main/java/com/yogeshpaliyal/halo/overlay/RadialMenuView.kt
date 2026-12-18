@@ -650,38 +650,24 @@ class RadialMenuView(
         return true
     }
 
-    /** Round button with a cross; dimmed while no floating window is open. */
+    /**
+     * Just a thin cross, no button around it: dimmed while no floating window is open, with a
+     * soft glow under the finger. The label says how many it closes.
+     */
     private fun drawClose(canvas: Canvas, p: Float, fade: Float) {
         if (!showCloseFloating) return
         val x = closeX()
         val y = closeY()
         val active = floatingOpen > 0
-        val f = fade * if (active) 1f else 0.45f
+        val f = fade * if (active) 0.9f else 0.35f
         val br = snoozeButtonR * (0.55f + 0.45f * p)
-        if (closeHover) canvas.drawCircle(x, y, br * 1.3f, glow)
-        sliderPaint.style = Paint.Style.FILL
-        sliderPaint.color = theme.band
-        sliderPaint.alpha = (f * maxOf(bandAlpha, 200)).toInt()
-        canvas.drawCircle(x, y, br, sliderPaint)
-        sliderPaint.style = Paint.Style.STROKE
-        drawRing(canvas, x, y, br, f)
+        if (closeHover) canvas.drawCircle(x, y, br, glow)
         closeLine.color = theme.hintText
         closeLine.alpha = (f * 255).toInt()
-        val a = br * 0.3f
+        closeLine.strokeWidth = px(2f)
+        val a = br * 0.32f
         canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
         canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
-        if (active && fade > 0.5f) {
-            // How many are open, as a small dot on the button's rim.
-            val bx = x + br * 0.72f
-            val by = y - br * 0.72f
-            canvas.drawCircle(bx, by, px(9f), badgeRim)
-            canvas.drawCircle(bx, by, px(7.5f), badgePaint)
-            snoozeText.color = Color.WHITE
-            snoozeText.alpha = 255
-            snoozeText.textSize = px(10f)
-            val n = if (floatingOpen > 9) "9+" else floatingOpen.toString()
-            canvas.drawText(n, bx, by - (snoozeText.descent() + snoozeText.ascent()) / 2f, snoozeText)
-        }
         if (closeHover) {
             val text = if (active) {
                 resources.getQuantityString(R.plurals.floating_close_n, floatingOpen, floatingOpen)

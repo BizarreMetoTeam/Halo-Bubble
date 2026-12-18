@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Halo</string>
+    <string name="app_name" translatable="false">Halo Bubble</string>
 
     <!-- Foreground notification -->
     <string name="notification_channel">Floating bubble</string>
@@ -72,7 +72,7 @@
     <string name="hero_on">Bubble is on</string>
     <string name="hero_off">Bubble is off</string>
     <string name="hero_need_overlay">Allow “Display over other apps” to start.</string>
-    <string name="hero_running">Long-press it on any screen to switch apps.</string>
+    <string name="hero_running">Hold the bubble, or swipe in from the edge handle, on any screen to switch apps.</string>
     <string name="hero_off_hint">Turn on to show it on the edge of your screen.</string>
 
     <!-- Setup -->
@@ -121,8 +121,8 @@
 
     <!-- Recents -->
     <string name="recents_title">Recent apps</string>
-    <string name="recents_hint">Outer ring, newest first. Screens Android keeps out of Recents are skipped.</string>
-    <string name="recents_need_usage">Allow Usage access in setup to fill the outer ring.</string>
+    <string name="recents_hint">Outer ring (or the sidebar\'s second column), newest first. Screens Android keeps out of Recents are skipped.</string>
+    <string name="recents_need_usage">Allow Usage access in setup to show your recent apps.</string>
     <string name="hide_recents_title">Hide from recents</string>
     <string name="hide_recents_none">No apps hidden</string>
     <plurals name="hide_recents_count">
@@ -145,7 +145,7 @@
     <string name="recent_window_3d">3 days</string>
     <string name="hide_closed_title">Hide apps I\'ve closed (experimental)</string>
     <string name="hide_closed_body">Best guess: skips apps you swiped away from Recents. Android doesn\'t share the real Recents list, so some open apps may be skipped too, and some phones don\'t report this.</string>
-    <string name="show_recents_off">Off: holding the bubble shows only favourites and sliders.</string>
+    <string name="show_recents_off">Off: the menu shows only favourites and sliders.</string>
 
     <!-- Gestures -->
     <string name="gestures">Gestures</string>
@@ -157,7 +157,7 @@
     <string name="gesture_double_title">Double tap</string>
     <string name="hold_delay">Hold delay</string>
     <string name="haptics">Haptics</string>
-    <string name="haptics_body">Vibrate on hold and on each app you slide over</string>
+    <string name="haptics_body">A light buzz when the menu opens and on each app you slide over</string>
     <string name="brightness_slider">Brightness slider</string>
     <string name="brightness_slider_body">Upper half-arc around the dial</string>
     <string name="volume_slider">Volume slider</string>
@@ -232,7 +232,7 @@
 
     <!-- Dial themes -->
     <string name="dial_title">Dial theme</string>
-    <string name="dial_hint">How the menu looks when you hold the bubble. Glass blurs the screen behind it on Android 12 and newer.</string>
+    <string name="dial_hint">How the menu looks. Glass blurs the screen behind it on Android 12 and newer.</string>
     <string name="icon_shape_title">Icon shape</string>
     <string name="icon_shape_body">Halo can\'t read your home screen\'s icon shape, so pick the one that matches it. Phone default uses the shape Android gives icons on this phone.</string>
     <string name="dial_size_title">Dial size</string>
@@ -300,57 +300,6 @@
         <item quantity="other">%d app switches with Halo so far. More unlock as you go.</item>
     </plurals>
 
-    <!-- Recap -->
-    <string name="recap_week">7 days</string>
-    <string name="recap_month">30 days</string>
-    <string name="recap_close">Close</string>
-    <string name="recap_empty_title">Your recap is warming up</string>
-    <string name="recap_empty_body">Switch apps with Halo for a few days, then come back to see your highlights.</string>
-    <string name="recap_total_week">This week you switched apps</string>
-    <string name="recap_total_month">This month you switched apps</string>
-    <string name="recap_total_unit">times with Halo</string>
-    <string name="recap_top_title">Your most-opened apps</string>
-    <string name="recap_duo_title">Your go-to duo</string>
-    <string name="recap_duo_none">No duo yet. Bounce between two apps a few times and one will show up.</string>
-    <string name="recap_rhythm_early">Early bird</string>
-    <string name="recap_rhythm_day">Daytime hustler</string>
-    <string name="recap_rhythm_evening">Evening switcher</string>
-    <string name="recap_rhythm_night">Night owl</string>
-    <string name="recap_peak_hour">Busiest around %s</string>
-    <string name="recap_style_dial">Dial pro</string>
-    <string name="recap_style_tap">Quick tapper</string>
-    <string name="recap_style_double">Double-tap fan</string>
-    <string name="recap_kind_dial">Dial</string>
-    <string name="recap_kind_tap">Tap</string>
-    <string name="recap_kind_double">Double tap</string>
-    <string name="recap_share">Share my recap</string>
-    <string name="recap_reset">Reset recap data</string>
-    <string name="recap_private">Your recap is made on your phone from a local tally. Nothing is uploaded.</string>
-    <string name="recap_share_text">Made with Halo, the floating app switcher: https://play.google.com/store/apps/details?id=com.yogeshpaliyal.halo #HaloRecap</string>
-    <string name="recap_card_week">My week with Halo</string>
-    <string name="recap_card_month">My month with Halo</string>
-    <string name="recap_card_credit">Halo · free, open-source app switcher</string>
-    <string name="recap_card_title">Your Halo recap</string>
-    <plurals name="recap_active_days">
-        <item quantity="one">on %d day</item>
-        <item quantity="other">across %d days</item>
-    </plurals>
-    <plurals name="recap_duo_count">
-        <item quantity="one">Switched between them %d time</item>
-        <item quantity="other">Switched between them %d times</item>
-    </plurals>
-    <plurals name="recap_streak">
-        <item quantity="one">%d-day streak</item>
-        <item quantity="other">%d-day streak</item>
-    </plurals>
-    <plurals name="recap_card_body">
-        <item quantity="one">%d switch so far · see your highlights</item>
-        <item quantity="other">%d switches so far · see your highlights</item>
-    </plurals>
-    <string name="share_layout_summary">Summary</string>
-    <string name="share_layout_top">Top apps</string>
-    <string name="share_layout_duo">Duo</string>
-    <string name="share_layout_rhythm">Rhythm</string>
     <string name="community">Community</string>
     <string name="tap_open_app">Open an app</string>
     <string name="tap_open_app_desc">Opens an app or quick action you pick</string>
@@ -362,7 +311,6 @@
     <string name="pick_one_app">Pick one app or quick action</string>
     <!-- Settings group headers -->
     <string name="group_tap_actions">Tap actions</string>
-    <string name="group_hold">Hold</string>
     <string name="group_dial_sliders">Dial sliders</string>
     <string name="group_look">Look</string>
     <string name="group_position">Position</string>
@@ -396,6 +344,13 @@
     <string name="floating_title">Floating windows</string>
     <string name="floating_group">Android bubbles</string>
     <string name="trigger">Open the menu from</string>
+    <string name="group_open_menu">Opening the menu</string>
+    <string name="group_sidebar">Sidebar</string>
+    <string name="menu_look">Menu look</string>
+    <string name="handle_side">Edge</string>
+    <string name="handle_side_body">Which side of the screen the handle sits on</string>
+    <string name="side_left">Left</string>
+    <string name="side_right">Right</string>
     <string name="trigger_bubble">Bubble</string>
     <string name="trigger_bubble_detail">Hold the bubble, slide to an app, let go</string>
     <string name="trigger_handle">Edge handle</string>
@@ -408,8 +363,7 @@
     <string name="sidebar_rows">Icons before scrolling</string>
     <string name="sidebar_rows_body">How many apps a sidebar column shows; scroll for the rest</string>
     <string name="handle_position">Handle position</string>
-    <string name="handle_position_body">Higher or lower on the edge; the same in portrait and landscape. You can also slide along the handle.</string>
-    <string name="menu_style_handle_detail">The edge handle always opens the sidebar</string>
+    <string name="handle_position_body">Higher or lower on the edge; the same in portrait and landscape</string>
     <string name="menu_style">Menu style</string>
     <string name="menu_style_dial">Dial</string>
     <string name="menu_style_dial_detail">Half-rings around the bubble, with sliders and snooze</string>
