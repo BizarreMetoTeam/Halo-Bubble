@@ -9,3 +9,5 @@ recorded_at,tag,asset_id,asset_name,download_count
 2026-12-18T20:20:48+00:00,latest-master,902830908,halo-debug.apk,0
 2026-12-18T20:27:43+00:00,latest-master,902855517,halo-debug.apk,0
 2026-12-18T20:36:16+00:00,latest-master,902880479,halo-debug.apk,0
+2026-12-18T21:20:04+00:00,v1.0.0,903039863,halo-bubble-v1.0.0.apk,0
+2026-12-18T21:20:04+00:00,latest-master,902987502,halo-debug.apk,1
