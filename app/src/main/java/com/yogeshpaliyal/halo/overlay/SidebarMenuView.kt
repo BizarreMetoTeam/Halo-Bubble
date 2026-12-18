@@ -80,6 +80,8 @@ class SidebarMenuView(
         var scroll = 0f
         var contentH = 0f
         val maxScroll: Float get() = (contentH - viewH).coerceAtLeast(0f)
+        /** Room above and below the apps for the scroll arrows; 0 when nothing scrolls. */
+        var hint = 0f
     }
 
     // With no favourites the recents take the column next to the edge. A close button with no
@@ -180,35 +182,40 @@ class SidebarMenuView(
         fun size(c: Column) {
             val closeH = closeBlock(c)
             c.contentH = c.items.size * cell
-            val fit = kotlin.math.floor((avail - closeH) / cell).coerceAtLeast(1f) * cell
-            c.viewH = minOf(c.contentH, maxRows.coerceAtLeast(1) * cell, fit)
+            fun fit(hint: Float) = kotlin.math.floor((avail - closeH - 2 * hint) / cell).coerceAtLeast(1f) * cell
+            val limit = maxRows.coerceAtLeast(1) * cell
+            // Scrolling columns get a strip above and below the apps for the arrows.
+            c.hint = if (c.contentH > minOf(limit, fit(0f))) hintPad else 0f
+            c.viewH = minOf(c.contentH, limit, fit(c.hint))
             c.scroll = c.scroll.coerceIn(0f, c.maxScroll)
         }
         listOfNotNull(favColumn, recentColumn).forEach { c ->
             size(c)
-            val panelH = c.viewH + closeBlock(c)
-            c.top = lo + (avail - panelH).coerceAtLeast(0f) * offset.coerceIn(0f, 1f)
+            val panelH = c.viewH + 2 * c.hint + closeBlock(c)
+            c.top = lo + c.hint + (avail - panelH).coerceAtLeast(0f) * offset.coerceIn(0f, 1f)
         }
         folderColumn?.let { c ->
             // Next to its folder, as far as the screen allows.
             val fav = favColumn ?: return@let
             size(c)
             val folderY = rowY(fav, folderRow)
-            c.top = (folderY - c.viewH / 2f).coerceIn(lo, maxOf(lo, hi - c.viewH))
+            c.top = (folderY - c.viewH / 2f).coerceIn(lo + c.hint, maxOf(lo + c.hint, hi - c.viewH - c.hint))
         }
     }
 
-    /** Centre of the close button: just below the column's visible apps. */
-    private fun closeY(c: Column): Float = c.top + c.viewH + closeGap + cell / 2f
+    /** Bottom of a column's panel. */
+    private fun panelBottom(c: Column): Float = c.top + c.viewH + c.hint + pad
 
-    /**
-     * Gap between the apps and the close button. It holds the divider, or the "more below"
-     * arrow while the apps scroll, so neither ever sits on an icon.
-     */
+    /** Centre of the close button: a round button of its own, just below the panel. */
+    private fun closeY(c: Column): Float = panelBottom(c) + closeGap + closeD / 2f
+
+    /** Space between the panel and the close button, and the button's size. */
     private val closeGap = px(CLOSE_GAP_DP)
+    private val closeD = px(CLOSE_DP)
+    private val hintPad = px(HINT_DP)
 
     /** Height the close button takes under a column, its gap included. */
-    private fun closeBlock(c: Column): Float = if (c.hasClose) closeGap + cell else 0f
+    private fun closeBlock(c: Column): Float = if (c.hasClose) closeGap + closeD else 0f
 
     private fun rowY(c: Column, row: Int): Float = c.top + (row + 0.5f) * cell - c.scroll
 
@@ -235,9 +242,15 @@ class SidebarMenuView(
         if (bestDx > reach) return -1 to -1
         // Just past the panel's ends still counts while sliding, not for a tap.
         val slack = if (tap) 0f else cell
-        val bottom = c.top + c.viewH + closeBlock(c)
-        if (ly < c.top - slack || ly > bottom + slack) return -1 to -1
-        if (c.hasClose && ly >= c.top + c.viewH) return c.index to c.items.size
+        val bottom = panelBottom(c) + closeBlock(c)
+        if (ly < c.top - c.hint - slack || ly > bottom + slack) return -1 to -1
+        if (c.hasClose && ly >= panelBottom(c)) {
+            // The round button only, for a tap; anywhere below the panel while sliding.
+            val onIt = !tap || abs(lx - columnX(c.index)) <= closeD / 2f
+            return if (onIt) c.index to c.items.size else -1 to -1
+        }
+        // The arrow strips scroll, they don't pick, for a tap.
+        if (tap && (ly < c.top || ly > c.top + c.viewH)) return -1 to -1
         if (c.items.isEmpty()) return -1 to -1
         val inside = ly.coerceIn(c.top, c.top + c.viewH - 1f)
         val row = kotlin.math.floor((inside - c.top + c.scroll) / cell).toInt()
@@ -528,9 +541,7 @@ class SidebarMenuView(
             canvas.restore()
             if (c.hasClose) {
                 val y = closeY(c)
-                // The arrow takes the divider's place while more apps hide below.
-                val moreBelow = c.scroll < c.maxScroll - 1f
-                drawClose(canvas, x, y, fade, divider = c.items.isNotEmpty() && !moreBelow)
+                drawClose(canvas, x, y, fade)
                 if (closeHover) {
                     selX = x
                     selY = y
@@ -556,14 +567,13 @@ class SidebarMenuView(
         val a = px(5f)
         if (c.scroll > 1f) {
             closeLine.alpha = (fade * 170).toInt()
-            val y = c.top - pad / 2f
+            val y = c.top - c.hint / 2f
             canvas.drawLine(x - a, y + a / 2f, x, y - a / 2f, closeLine)
             canvas.drawLine(x, y - a / 2f, x + a, y + a / 2f, closeLine)
         }
         if (c.scroll < c.maxScroll - 1f) {
             closeLine.alpha = (fade * 170).toInt()
-            // In the gap above the close button when there is one, else in the panel's margin.
-            val y = c.top + c.viewH + if (c.hasClose) closeGap / 2f else pad / 2f
+            val y = c.top + c.viewH + c.hint / 2f
             canvas.drawLine(x - a, y - a / 2f, x, y + a / 2f, closeLine)
             canvas.drawLine(x, y + a / 2f, x + a, y - a / 2f, closeLine)
         }
@@ -572,9 +582,8 @@ class SidebarMenuView(
 
     /** Rounded panel behind one column, with the theme's edge lines. */
     private fun drawPanel(canvas: Canvas, c: Column, x: Float, fade: Float) {
-        val top = c.top - pad
-        val bottom = c.top + c.viewH + closeBlock(c) + pad
-        rect.set(x - colW / 2f, top, x + colW / 2f, bottom)
+        val top = c.top - c.hint - pad
+        rect.set(x - colW / 2f, top, x + colW / 2f, panelBottom(c))
         val r = colW / 2f
         panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
         canvas.drawRoundRect(rect, r, r, panel)
@@ -587,21 +596,25 @@ class SidebarMenuView(
         }
     }
 
-    /** Close-all at the foot of the column: a thin cross, dimmed with nothing open. */
-    private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float, divider: Boolean) {
+    /** Close-all: a round button of its own under the panel, with a thin cross. */
+    private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float) {
         val active = floatingOpen > 0
-        val f = fade * if (active) 0.9f else 0.35f
-        val r = iconSize * 0.42f
-        if (closeHover) canvas.drawCircle(x, y, r * 1.3f, glow)
+        val f = fade * if (active) 0.9f else 0.4f
+        val r = closeD / 2f
+        panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
+        canvas.drawCircle(x, y, r, panel)
+        val color = theme.edgeOuter
+        if (color != 0) {
+            edge.color = color
+            edge.alpha = (fade * Color.alpha(color)).toInt()
+            if (theme.edgeGlow) edge.setShadowLayer(px(7f), 0f, 0f, color) else edge.clearShadowLayer()
+            canvas.drawCircle(x, y, r, edge)
+        }
+        if (closeHover) canvas.drawCircle(x, y, r * 0.85f, glow)
         closeLine.color = theme.hintText
-        // A thin divider between the apps and the cross.
-        closeLine.alpha = (fade * 60).toInt()
-        closeLine.strokeWidth = px(1f)
-        val dy = y - cell / 2f - closeGap / 2f
-        if (divider) canvas.drawLine(x - colW * 0.22f, dy, x + colW * 0.22f, dy, closeLine)
         closeLine.strokeWidth = px(2f)
         closeLine.alpha = (f * 255).toInt()
-        val a = r * 0.36f
+        val a = r * 0.3f
         canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
         canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
         closeLine.strokeWidth = px(2.5f)
@@ -633,6 +646,9 @@ class SidebarMenuView(
         private const val COLUMN_GAP_DP = 8f
         private const val PANEL_PAD_DP = 12f
         private const val FOLDER_DWELL_MS = 280L
-        private const val CLOSE_GAP_DP = 14f
+        private const val CLOSE_GAP_DP = 10f
+        private const val CLOSE_DP = 52f
+        /** Strip above and below scrolling apps that holds the arrows. */
+        private const val HINT_DP = 16f
     }
 }

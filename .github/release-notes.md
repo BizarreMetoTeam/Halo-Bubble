@@ -1,9 +1,6 @@
-Halo Bubble: a fork of Halo with floating windows, a sidebar and an edge handle.
+Halo Bubble 1.0.1
 
-- **Floating windows**: apps from the menu open in a real Android bubble (Android 11+). Allow bubbles for Halo Bubble once in Settings; a cross in the menu closes them all, and *Reset floating windows* clears a stuck one.
-- **Sidebar** menu style: panels along the edge, tap to open, scrolls past the icon limit you set, up to 24 favourites, adjustable height.
-- **Edge handle**: a thin line instead of the bubble. Swipe in and the sidebar slides in; side and height are set in the app.
-- **Phone theme**: menu colours from your Material You palette, light or dark.
-- Ukrainian translation. The Recap screen is gone.
+- Sidebar: the close-all cross is now a round button of its own, set apart below the apps.
+- Sidebar: the scroll arrows get their own space at the top and bottom, clear of the icons and the panel's edge.
 
-Installs next to the original Halo. Signed with the key committed in this repository.
+Installs over 1.0.0. Signed with the key committed in this repository.
