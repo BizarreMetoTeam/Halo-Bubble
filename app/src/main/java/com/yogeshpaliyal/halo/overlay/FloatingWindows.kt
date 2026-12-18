@@ -10,7 +10,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.LocusId
-import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
@@ -82,49 +81,7 @@ object FloatingWindows {
     fun canOpen(context: Context, app: AppEntry): Boolean =
         supported && Prefs.floatingWindows(context) && app.isApp && app.available &&
             app.component != null && app.user == Process.myUserHandle() &&
-            app.packageName != context.packageName && !opensOwnTask(context, app.component) &&
-            allowed(context)
-
-    /**
-     * Apps whose main screen is "singleTask" or "singleInstance" (Telegram, for one) always
-     * return to their own task. In a bubble that leaves an empty window behind, plus a second
-     * bubble icon, so these open full screen instead.
-     */
-    fun opensOwnTask(context: Context, component: ComponentName): Boolean {
-        val pm = context.packageManager
-        var info = runCatching { pm.getActivityInfo(component, 0) }.getOrNull() ?: return false
-        // Launcher icons are often an <activity-alias>: what counts is the activity it points to.
-        info.targetActivity?.let { target ->
-            runCatching { pm.getActivityInfo(ComponentName(component.packageName, target), 0) }
-                .getOrNull()?.let { info = it }
-        }
-        return info.launchMode == ActivityInfo.LAUNCH_SINGLE_TASK ||
-            info.launchMode == ActivityInfo.LAUNCH_SINGLE_INSTANCE ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                info.launchMode == ActivityInfo.LAUNCH_SINGLE_INSTANCE_PER_TASK)
-    }
-
-    /**
-     * Clears bubbles Halo opened for apps that can't stay in one (from older versions, before
-     * [opensOwnTask]); they were left behind as empty "ghost" bubbles.
-     */
-    fun removeGhosts(context: Context) {
-        if (!supported) return
-        val nm = context.getSystemService(NotificationManager::class.java)
-        runCatching { nm.activeNotifications }.getOrDefault(emptyArray())
-            .filter { it.notification.channelId == CHANNEL_ID }
-            .forEach { sbn ->
-                val component = sbn.notification.extras.getString(EXTRA_COMPONENT)
-                    ?.let(ComponentName::unflattenFromString)
-                    ?: context.packageManager.getLaunchIntentForPackage(
-                        sbn.notification.shortcutId?.removePrefix(SHORTCUT_PREFIX) ?: return@forEach,
-                    )?.component
-                    ?: return@forEach
-                if (opensOwnTask(context, component)) nm.cancel(sbn.tag, sbn.id)
-            }
-    }
-
-    private const val EXTRA_COMPONENT = "com.yogeshpaliyal.halo.FLOATING_COMPONENT"
+            app.packageName != context.packageName && allowed(context)
 
     /**
      * Opens [app] in a bubble. The notification has to be posted while Halo is on screen, or
@@ -217,7 +174,6 @@ object FloatingWindows {
             .setBubbleMetadata(bubble)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .addExtras(android.os.Bundle().apply { putString(EXTRA_COMPONENT, component.flattenToString()) })
             .build()
 
         val id = notificationId(component)

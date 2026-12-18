@@ -698,14 +698,6 @@ class HaloService : Service() {
 
     /** Opens an app and counts the switch (it unlocks accessories; stays on the phone). */
     private fun launch(app: AppEntry, kind: Stats.Kind) {
-        val component = app.component
-        if (Prefs.floatingWindows(this) && app.isApp) {
-            FloatingWindows.removeGhosts(this)
-            // Telegram and the like can't stay in a bubble: say why it opens full screen.
-            if (component != null && FloatingWindows.opensOwnTask(this, component)) {
-                Toast.makeText(this, getString(R.string.floating_own_task, app.label), Toast.LENGTH_SHORT).show()
-            }
-        }
         // Floating windows on: open the app in a system bubble; anything that can't float opens as usual.
         val opened = (FloatingWindows.canOpen(this, app) && FloatingWindows.open(this, app)) || repo.launch(app)
         if (opened) {
