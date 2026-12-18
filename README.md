@@ -1,6 +1,6 @@
 # Halo stats
 
-Updated 2026-12-18T22:38:53+00:00 by the `Stats snapshot` workflow on [BizarreMetoTeam/Halo-Bubble](https://github.com/BizarreMetoTeam/Halo-Bubble).
+Updated 2026-12-18T22:44:41+00:00 by the `Stats snapshot` workflow on [BizarreMetoTeam/Halo-Bubble](https://github.com/BizarreMetoTeam/Halo-Bubble).
 Collected from GitHub's APIs only; the Halo app contains no tracking.
 
 | Metric | Value |
@@ -21,5 +21,6 @@ Collected from GitHub's APIs only; the Halo app contains no tracking.
 | v1.0.1 | 2 |
 | v1.0.2 | 2 |
 | v1.2.1 | 0 |
+| v1.2.2 | 0 |
 
 Raw data: `downloads.csv`, `repo.csv`.
