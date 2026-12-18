@@ -57,16 +57,20 @@ class SidebarMenuView(
     private val offset: Float = 0.5f,
     /** Most app rows a column shows before it scrolls (Settings). */
     private val maxRows: Int = 6,
+    /** Size of the icons and panels, 1 = standard (Settings). Text keeps its size. */
+    private val scale: Float = 1f,
 ) : MenuOverlay(context) {
 
     private val density = resources.displayMetrics.density
     private fun px(v: Float) = v * density
+    /** Panel geometry, scaled with the size setting. */
+    private fun sp(v: Float) = v * density * scale
 
-    private val iconSize = px(ICON_DP)
-    private val cell = px(CELL_DP)
-    private val colW = px(COLUMN_DP)
-    private val colGap = px(COLUMN_GAP_DP)
-    private val pad = px(PANEL_PAD_DP)
+    private val iconSize = sp(ICON_DP)
+    private val cell = sp(CELL_DP)
+    private val colW = sp(COLUMN_DP)
+    private val colGap = sp(COLUMN_GAP_DP)
+    private val pad = sp(PANEL_PAD_DP)
 
     init {
         (favorites + recents).forEach { app -> app.icon; app.children.forEach { it.icon } }
@@ -216,15 +220,15 @@ class SidebarMenuView(
 
     /** A scrolling column trades most of its margin for the arrow strip, so it isn't taller. */
     private fun padOf(c: Column): Float = if (c.hint > 0f) scrollPad else pad
-    private val scrollPad = px(SCROLL_PAD_DP)
+    private val scrollPad = sp(SCROLL_PAD_DP)
 
     /** Centre of the close button: a round button of its own, just below the panel. */
     private fun closeY(c: Column): Float = panelBottom(c) + closeGap + closeD / 2f
 
     /** Space between the panel and the close button, and the button's size. */
-    private val closeGap = px(CLOSE_GAP_DP)
-    private val closeD = px(CLOSE_DP)
-    private val hintPad = px(HINT_DP)
+    private val closeGap = sp(CLOSE_GAP_DP)
+    private val closeD = sp(CLOSE_DP)
+    private val hintPad = sp(HINT_DP)
 
     /** Height the close button takes under a column, its gap included. */
     private fun closeBlock(c: Column): Float = if (c.hasClose) closeGap + closeD else 0f

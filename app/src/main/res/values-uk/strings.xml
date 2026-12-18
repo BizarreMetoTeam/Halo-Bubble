@@ -298,6 +298,8 @@
     <string name="sidebar_pos_top">Вгорі</string>
     <string name="sidebar_pos_center">Посередині</string>
     <string name="sidebar_pos_bottom">Внизу</string>
+    <string name="sidebar_size">Розмір сайдбару</string>
+    <string name="sidebar_size_body">Наскільки великі іконки й панелі</string>
     <string name="sidebar_rows">Іконок до прокрутки</string>
     <string name="sidebar_rows_body">Скільки застосунків видно в колонці сайдбару; решта прокручується</string>
     <string name="handle_position">Положення рисочки</string>

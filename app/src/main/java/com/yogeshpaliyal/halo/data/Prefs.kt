@@ -66,6 +66,9 @@ object Prefs {
     const val KEY_HANDLE_POS = "handle_pos"
     private const val KEY_SIDEBAR_OFFSET = "sidebar_offset"
     private const val KEY_SIDEBAR_ROWS = "sidebar_rows"
+    private const val KEY_SIDEBAR_SCALE = "sidebar_scale"
+    const val MIN_SIDEBAR_SCALE = 0.7f
+    const val MAX_SIDEBAR_SCALE = 1.3f
     const val MIN_SIDEBAR_ROWS = 3
     const val MAX_SIDEBAR_ROWS = 12
 
@@ -293,6 +296,12 @@ object Prefs {
     fun sidebarOffset(context: Context): Float = sp(context).getFloat(KEY_SIDEBAR_OFFSET, 0.5f)
     fun setSidebarOffset(context: Context, value: Float) =
         sp(context).edit { putFloat(KEY_SIDEBAR_OFFSET, value.coerceIn(0f, 1f)) }
+
+    /** Size of the sidebar's icons and panels, 1 = standard. */
+    fun sidebarScale(context: Context): Float =
+        sp(context).getFloat(KEY_SIDEBAR_SCALE, 1f).coerceIn(MIN_SIDEBAR_SCALE, MAX_SIDEBAR_SCALE)
+    fun setSidebarScale(context: Context, value: Float) =
+        sp(context).edit { putFloat(KEY_SIDEBAR_SCALE, value.coerceIn(MIN_SIDEBAR_SCALE, MAX_SIDEBAR_SCALE)) }
 
     /** App rows a sidebar column shows before it scrolls. */
     fun sidebarRows(context: Context): Int =

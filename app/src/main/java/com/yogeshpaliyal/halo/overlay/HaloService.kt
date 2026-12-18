@@ -468,6 +468,7 @@ class HaloService : Service() {
             floatingOpen = if (floatingOn) FloatingWindows.openCount(this) else 0,
             offset = Prefs.sidebarOffset(this),
             maxRows = Prefs.sidebarRows(this),
+            scale = Prefs.sidebarScale(this),
         )
         addMenuWindow(view, tapMode, owner = null)
     }
@@ -605,6 +606,7 @@ class HaloService : Service() {
             floatingOpen = floatingOpen,
             offset = Prefs.sidebarOffset(this),
             maxRows = Prefs.sidebarRows(this),
+            scale = Prefs.sidebarScale(this),
         )
     }
 

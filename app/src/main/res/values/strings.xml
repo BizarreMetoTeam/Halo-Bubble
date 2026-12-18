@@ -368,6 +368,8 @@
     <string name="sidebar_pos_top">Top</string>
     <string name="sidebar_pos_center">Middle</string>
     <string name="sidebar_pos_bottom">Bottom</string>
+    <string name="sidebar_size">Sidebar size</string>
+    <string name="sidebar_size_body">How big the icons and panels are</string>
     <string name="sidebar_rows">Icons before scrolling</string>
     <string name="sidebar_rows_body">How many apps a sidebar column shows; scroll for the rest</string>
     <string name="handle_position">Handle position</string>

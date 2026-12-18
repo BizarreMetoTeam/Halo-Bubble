@@ -248,6 +248,7 @@ fun HomeScreen() {
     }
     var sidebarOffset by remember { mutableFloatStateOf(Prefs.sidebarOffset(context)) }
     var sidebarRows by remember { mutableIntStateOf(Prefs.sidebarRows(context)) }
+    var sidebarScale by remember { mutableFloatStateOf(Prefs.sidebarScale(context)) }
     var handlePosition by remember { mutableFloatStateOf(Prefs.handlePosition(context)) }
     var handleOnRight by remember { mutableStateOf(Prefs.bubbleOnRight(context)) }
     var language by remember { mutableStateOf(Languages.current(context)) }
@@ -492,6 +493,8 @@ fun HomeScreen() {
                     onSidebarOffset = { sidebarOffset = it; Prefs.setSidebarOffset(context, it) },
                     sidebarRows = sidebarRows,
                     onSidebarRows = { sidebarRows = it; Prefs.setSidebarRows(context, it) },
+                    sidebarScale = sidebarScale,
+                    onSidebarScale = { sidebarScale = it; Prefs.setSidebarScale(context, it) },
                     handlePosition = handlePosition,
                     onHandlePosition = { handlePosition = it; Prefs.setHandlePosition(context, it) },
                     handleOnRight = handleOnRight,
