@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.yogeshpaliyal.halo.data.MenuStyle
 import com.yogeshpaliyal.halo.data.TriggerStyle
+import com.yogeshpaliyal.halo.data.SidebarPosition
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
@@ -655,6 +656,8 @@ fun GesturesCard(
     onMenuStyle: (MenuStyle) -> Unit,
     trigger: TriggerStyle,
     onTrigger: (TriggerStyle) -> Unit,
+    sidebarPosition: SidebarPosition,
+    onSidebarPosition: (SidebarPosition) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -734,6 +737,18 @@ fun GesturesCard(
                     detail = { res.getString(it.detailRes) },
                     optionIcon = { if (it == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial },
                     onSelect = onMenuStyle,
+                )
+            }
+            if (trigger == TriggerStyle.HANDLE || menuStyle == MenuStyle.SIDEBAR) {
+                ChoiceRow(
+                    icon = SettingIcons.Sidebar,
+                    title = stringResource(R.string.sidebar_position),
+                    value = sidebarPosition,
+                    options = SidebarPosition.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { res.getString(it.detailRes) },
+                    optionIcon = { SettingIcons.Sidebar },
+                    onSelect = onSidebarPosition,
                 )
             }
             ChoiceRow(

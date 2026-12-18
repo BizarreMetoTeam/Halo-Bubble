@@ -49,6 +49,8 @@ enum class BubblePalette(
          * bubble, dial or settings draw, so a new wallpaper shows up on its own.
          */
         fun refresh(context: android.content.Context) {
+            // The "Phone theme" dial colours come from the same palette.
+            SystemDial.refresh(context)
             if (!wallpaperSupported) return
             WALLPAPER.top = context.getColor(android.R.color.system_accent1_200)
             WALLPAPER.bottom = context.getColor(android.R.color.system_accent1_600)

@@ -13,11 +13,15 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.ViewConfiguration
+import android.widget.OverScroller
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.Prefs
+import com.yogeshpaliyal.halo.data.SidebarPosition
 import kotlin.math.abs
 
 /**
@@ -46,6 +50,8 @@ class SidebarMenuView(
     private val bottomInset: Int = 0,
     private val showCloseFloating: Boolean = false,
     private val floatingOpen: Int = 0,
+    /** Where the panels sit up and down the edge (Settings). */
+    private val position: SidebarPosition = SidebarPosition.NEAR,
 ) : MenuOverlay(context) {
 
     private val density = resources.displayMetrics.density
@@ -62,8 +68,17 @@ class SidebarMenuView(
     }
 
     /** One vertical panel of icons; [top] is its first cell's top, in view coordinates. */
-    private class Column(val items: List<AppEntry>, val index: Int, var top: Float = 0f, var extraCell: Boolean = false) {
+    /**
+     * One vertical panel of icons. [top] is the top of its visible part and [viewH] that part's
+     * height; when the apps don't fit on screen the panel scrolls by [scroll].
+     */
+    private class Column(val items: List<AppEntry>, val index: Int, var extraCell: Boolean = false) {
+        var top = 0f
+        var viewH = 0f
+        var scroll = 0f
+        var contentH = 0f
         val cells: Int get() = items.size + if (extraCell) 1 else 0
+        val maxScroll: Float get() = (contentH - viewH).coerceAtLeast(0f)
     }
 
     // With no favourites the recents take the column next to the edge. A close button with no
@@ -160,25 +175,40 @@ class SidebarMenuView(
 
     private fun columnHeight(c: Column): Float = c.cells * cell
 
-    /** Centres every column on the bubble, kept between the status and navigation bars. */
+    /**
+     * Places every column between the status and navigation bars: next to the bubble or handle,
+     * or at the top, middle or bottom (Settings). Columns too tall for the screen scroll.
+     */
     private fun layoutColumns() {
         val lo = topInset + pad + px(8f)
         val hi = height - bottomInset - pad - px(8f)
+        val avail = (hi - lo).coerceAtLeast(cell)
         val y = anchorScreenY - screenLoc[1]
-        listOfNotNull(favColumn, recentColumn).forEach { c ->
-            val h = columnHeight(c)
-            c.top = if (hi - lo <= h) lo else (y - h / 2f).coerceIn(lo, hi - h)
+        fun place(c: Column, centre: Float) {
+            c.contentH = columnHeight(c)
+            c.viewH = minOf(c.contentH, avail)
+            c.scroll = c.scroll.coerceIn(0f, c.maxScroll)
+            val wanted = when (position) {
+                SidebarPosition.TOP -> lo
+                SidebarPosition.CENTER -> (lo + hi - c.viewH) / 2f
+                SidebarPosition.BOTTOM -> hi - c.viewH
+                SidebarPosition.NEAR -> centre - c.viewH / 2f
+            }
+            c.top = wanted.coerceIn(lo, maxOf(lo, hi - c.viewH))
         }
+        listOfNotNull(favColumn, recentColumn).forEach { place(it, y) }
         folderColumn?.let { c ->
             // Next to its folder, as far as the screen allows.
             val fav = favColumn ?: return@let
-            val h = columnHeight(c)
-            val folderY = fav.top + (folderRow + 0.5f) * cell
-            c.top = if (hi - lo <= h) lo else (folderY - h / 2f).coerceIn(lo, hi - h)
+            c.contentH = columnHeight(c)
+            c.viewH = minOf(c.contentH, avail)
+            c.scroll = c.scroll.coerceIn(0f, c.maxScroll)
+            val folderY = rowY(fav, folderRow)
+            c.top = (folderY - c.viewH / 2f).coerceIn(lo, maxOf(lo, hi - c.viewH))
         }
     }
 
-    private fun rowY(c: Column, row: Int): Float = c.top + (row + 0.5f) * cell
+    private fun rowY(c: Column, row: Int): Float = c.top + (row + 0.5f) * cell - c.scroll
 
     /** Column and row under the point, or -1s. The close button is row == items.size. */
     private fun hitTest(lx: Float, ly: Float): Pair<Int, Int> {
@@ -201,9 +231,11 @@ class SidebarMenuView(
         // Far past the panels towards the middle of the screen: cancel zone.
         val reach = colW / 2f + if (tap) 0f else px(56f)
         if (bestDx > reach) return -1 to -1
-        val row = kotlin.math.floor((ly - c.top) / cell).toInt()
-        val slack = if (tap) 0 else 1
-        if (row < -slack || row >= c.cells + slack) return -1 to -1
+        // Just past the panel's ends still counts while sliding, not for a tap.
+        val slack = if (tap) 0f else cell
+        if (ly < c.top - slack || ly > c.top + c.viewH + slack) return -1 to -1
+        val inside = ly.coerceIn(c.top, c.top + c.viewH - 1f)
+        val row = kotlin.math.floor((inside - c.top + c.scroll) / cell).toInt()
         return c.index to row.coerceIn(0, c.cells - 1)
     }
 
@@ -213,8 +245,11 @@ class SidebarMenuView(
         if (!laidOut) return false
         getLocationOnScreen(screenLoc)
         layoutColumns()
+        lastRawX = rawX
+        lastRawY = rawY
         val lx = rawX - screenLoc[0]
         val ly = rawY - screenLoc[1]
+        if (onPick == null) updateAutoScroll(lx, ly)
         var (col, row) = hitTest(lx, ly)
         // Back in the favourites on another row: fold the open folder away.
         if (openFolder != null && col == 0 && row != folderRow) {
@@ -242,6 +277,75 @@ class SidebarMenuView(
     }
 
     override fun endSlider(): Boolean = false
+
+    // --- scrolling --------------------------------------------------------------------------
+
+    private var lastRawX = 0f
+    private var lastRawY = 0f
+    /** Sliding: the column being scrolled by resting near one of its ends, and which way. */
+    private var autoColumn: Column? = null
+    private var autoSpeed = 0f
+    private val autoScroll = object : Runnable {
+        override fun run() {
+            val c = autoColumn ?: return
+            val before = c.scroll
+            c.scroll = (c.scroll + autoSpeed).coerceIn(0f, c.maxScroll)
+            if (c.scroll == before) {
+                autoColumn = null
+                return
+            }
+            // Re-pick whatever is under the still finger now that the apps moved.
+            updateFinger(lastRawX, lastRawY)
+            invalidate()
+            postOnAnimation(this)
+        }
+    }
+
+    /** Finger resting near a long column's top or bottom: scroll it, faster closer to the end. */
+    private fun updateAutoScroll(lx: Float, ly: Float) {
+        val c = columns.firstOrNull { abs(lx - columnX(it.index)) < colW / 2f + px(24f) }
+            ?.takeIf { it.maxScroll > 0f }
+        val zone = cell * 0.8f
+        val speed = when {
+            c == null -> 0f
+            ly < c.top + zone && c.scroll > 0f -> -px(14f) * ((c.top + zone - ly) / zone).coerceIn(0.2f, 1.5f)
+            ly > c.top + c.viewH - zone && c.scroll < c.maxScroll ->
+                px(14f) * ((ly - (c.top + c.viewH - zone)) / zone).coerceIn(0.2f, 1.5f)
+            else -> 0f
+        }
+        if (speed == 0f) {
+            autoColumn = null
+            removeCallbacks(autoScroll)
+            return
+        }
+        autoSpeed = speed
+        if (autoColumn == null) {
+            autoColumn = c
+            postOnAnimation(autoScroll)
+        } else {
+            autoColumn = c
+        }
+    }
+
+    /** Tap mode: the column a finger is dragging up or down, its start, and a fling after. */
+    private var dragColumn: Column? = null
+    private var dragging = false
+    private var dragStartY = 0f
+    private var dragStartScroll = 0f
+    private var velocity: VelocityTracker? = null
+    private val scroller = OverScroller(context)
+    private var flingColumn: Column? = null
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+    override fun computeScroll() {
+        val c = flingColumn ?: return
+        if (scroller.computeScrollOffset()) {
+            c.scroll = scroller.currY.toFloat().coerceIn(0f, c.maxScroll)
+            postInvalidateOnAnimation()
+        } else {
+            flingColumn = null
+        }
+    }
 
     override fun openSelectedFolder() {
         if (selCol == 0 && selRow >= 0) openFolderAt(selRow)
@@ -281,12 +385,63 @@ class SidebarMenuView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val pick = onPick ?: return false
+        getLocationOnScreen(screenLoc)
+        val lx = event.rawX - screenLoc[0]
+        val ly = event.rawY - screenLoc[1]
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            scroller.forceFinished(true)
+            flingColumn = null
+            layoutColumns()
+            dragColumn = columns.firstOrNull {
+                it.maxScroll > 0f && abs(lx - columnX(it.index)) < colW / 2f &&
+                    ly >= it.top && ly <= it.top + it.viewH
+            }
+            dragging = false
+            dragStartY = ly
+            dragStartScroll = dragColumn?.scroll ?: 0f
+            velocity?.recycle()
+            velocity = VelocityTracker.obtain()
+        }
+        velocity?.addMovement(event)
+        val dc = dragColumn
+        if (dc != null && event.actionMasked == MotionEvent.ACTION_MOVE) {
+            if (!dragging && abs(ly - dragStartY) > touchSlop) {
+                dragging = true
+                selCol = -1
+                selRow = -1
+                selectedApp = null
+                closeHover = false
+            }
+            if (dragging) {
+                dc.scroll = (dragStartScroll - (ly - dragStartY)).coerceIn(0f, dc.maxScroll)
+                invalidate()
+                return true
+            }
+        }
+        if (dragging && (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)) {
+            // Let go of a scroll: keep it going for a moment, and pick nothing.
+            val vt = velocity
+            if (vt != null && dc != null && event.actionMasked == MotionEvent.ACTION_UP) {
+                vt.computeCurrentVelocity(1000)
+                flingColumn = dc
+                scroller.fling(0, dc.scroll.toInt(), 0, -vt.yVelocity.toInt(), 0, 0, 0, dc.maxScroll.toInt())
+                postInvalidateOnAnimation()
+            }
+            dragging = false
+            dragColumn = null
+            velocity?.recycle()
+            velocity = null
+            return true
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
                 if (updateFinger(event.rawX, event.rawY) && Prefs.haptics(context)) {
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 }
             MotionEvent.ACTION_UP -> {
+                velocity?.recycle()
+                velocity = null
+                dragColumn = null
                 updateFinger(event.rawX, event.rawY)
                 if (closeHover) {
                     closeHover = false
@@ -354,6 +509,9 @@ class SidebarMenuView(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(openFolderLater)
+        removeCallbacks(autoScroll)
+        velocity?.recycle()
+        velocity = null
         folderAnim?.cancel()
         anim?.cancel()
         super.onDetachedFromWindow()
@@ -387,8 +545,11 @@ class SidebarMenuView(
             val fade = p * if (isFolder) folderProgress.coerceIn(0f, 1f) else 1f
             val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else p)
             drawPanel(canvas, c, x, fade)
+            canvas.save()
+            canvas.clipRect(x - colW / 2f - px(12f), c.top, x + colW / 2f + px(12f), c.top + c.viewH)
             c.items.forEachIndexed { row, app ->
                 val y = rowY(c, row)
+                if (y < c.top - cell || y > c.top + c.viewH + cell) return@forEachIndexed
                 val isSel = c.index == selCol && row == selRow && !closeHover
                 val size = iconSize * (if (isSel) 1.2f else 1f) * (0.7f + 0.3f * fade)
                 if (c === favColumn && openFolder != null && row == folderRow && !isSel) canvas.drawCircle(x, y, size * 0.66f, glow)
@@ -417,6 +578,8 @@ class SidebarMenuView(
                     selY = y
                 }
             }
+            canvas.restore()
+            drawScrollHints(canvas, c, x, fade)
         }
 
         val text = when {
@@ -428,10 +591,31 @@ class SidebarMenuView(
         if (text != null) drawLabel(canvas, text, selY, p)
     }
 
+    /** Small arrows at a scrolling column's ends, where more apps are hidden. */
+    private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
+        if (c.maxScroll <= 0f) return
+        closeLine.color = theme.hintText
+        closeLine.strokeWidth = px(2f)
+        val a = px(5f)
+        if (c.scroll > 1f) {
+            closeLine.alpha = (fade * 170).toInt()
+            val y = c.top - pad / 2f
+            canvas.drawLine(x - a, y + a / 2f, x, y - a / 2f, closeLine)
+            canvas.drawLine(x, y - a / 2f, x + a, y + a / 2f, closeLine)
+        }
+        if (c.scroll < c.maxScroll - 1f) {
+            closeLine.alpha = (fade * 170).toInt()
+            val y = c.top + c.viewH + pad / 2f
+            canvas.drawLine(x - a, y - a / 2f, x, y + a / 2f, closeLine)
+            canvas.drawLine(x, y + a / 2f, x + a, y - a / 2f, closeLine)
+        }
+        closeLine.strokeWidth = px(2.5f)
+    }
+
     /** Rounded panel behind one column, with the theme's edge lines. */
     private fun drawPanel(canvas: Canvas, c: Column, x: Float, fade: Float) {
         val top = c.top - pad
-        val bottom = c.top + columnHeight(c) + pad
+        val bottom = c.top + c.viewH + pad
         rect.set(x - colW / 2f, top, x + colW / 2f, bottom)
         val r = colW / 2f
         panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
@@ -496,7 +680,7 @@ class SidebarMenuView(
         private const val CELL_DP = 60f
         private const val COLUMN_DP = 66f
         private const val COLUMN_GAP_DP = 8f
-        private const val PANEL_PAD_DP = 8f
+        private const val PANEL_PAD_DP = 12f
         private const val FOLDER_DWELL_MS = 280L
     }
 }

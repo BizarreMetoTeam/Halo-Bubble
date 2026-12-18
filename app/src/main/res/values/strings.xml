@@ -251,6 +251,7 @@
     <string name="dial_glass">Glass</string>
     <string name="dial_neon">Neon</string>
     <string name="dial_daylight">Daylight</string>
+    <string name="dial_system">Phone theme</string>
 
     <!-- Custom avatar -->
     <string name="character_custom">Your photo</string>
@@ -399,6 +400,15 @@
     <string name="trigger_bubble_detail">Hold the bubble, slide to an app, let go</string>
     <string name="trigger_handle">Edge handle</string>
     <string name="trigger_handle_detail">Swipe the thin line at the edge inwards; the sidebar slides in</string>
+    <string name="sidebar_position">Sidebar position</string>
+    <string name="sidebar_pos_near">Follow the handle</string>
+    <string name="sidebar_pos_top">Top</string>
+    <string name="sidebar_pos_center">Middle</string>
+    <string name="sidebar_pos_bottom">Bottom</string>
+    <string name="sidebar_pos_near_detail">Level with the bubble or handle</string>
+    <string name="sidebar_pos_top_detail">Up near the status bar</string>
+    <string name="sidebar_pos_center_detail">Halfway down the screen</string>
+    <string name="sidebar_pos_bottom_detail">Down where the thumb rests</string>
     <string name="menu_style_handle_detail">The edge handle always opens the sidebar</string>
     <string name="menu_style">Menu style</string>
     <string name="menu_style_dial">Dial</string>

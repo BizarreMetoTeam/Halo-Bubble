@@ -5,7 +5,9 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -56,6 +58,17 @@ class HandleView(
         strokeWidth = density
     }
     private val rect = RectF()
+    private val exclusion = Rect()
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        // Gesture navigation treats a swipe in from the edge as "back". Over the handle, the
+        // swipe is ours: ask the system to leave it alone (Android 10+).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            exclusion.set(0, 0, width, height)
+            systemGestureExclusionRects = listOf(exclusion)
+        }
+    }
 
     override fun onDraw(canvas: Canvas) {
         val w = LINE_WIDTH_DP * density

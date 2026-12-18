@@ -1,11 +1,16 @@
 package com.yogeshpaliyal.halo.overlay
 
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import androidx.annotation.StringRes
 import com.yogeshpaliyal.halo.R
 
 /** How the radial menu looks. */
 enum class DialTheme(@StringRes val labelRes: Int) {
     CLASSIC(R.string.dial_classic),
+    /** Material You: the phone's own colours (Android 12+), light or dark with the system. */
+    SYSTEM(R.string.dial_system),
     MATCH(R.string.dial_match),
     GLASS(R.string.dial_glass),
     NEON(R.string.dial_neon),
@@ -32,6 +37,7 @@ data class DialColors(
 ) {
     companion object {
         fun of(theme: DialTheme, palette: BubblePalette): DialColors = when (theme) {
+            DialTheme.SYSTEM -> SystemDial.colors ?: of(DialTheme.CLASSIC, palette)
             DialTheme.CLASSIC -> DialColors(
                 scrim = 0xFF000000.toInt(), scrimAlpha = 175,
                 band = 0xE61E1B2E.toInt(),
@@ -70,6 +76,48 @@ data class DialColors(
             )
         }
 
-        private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+        internal fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
+    }
+}
+
+/**
+ * Colours for [DialTheme.SYSTEM], read from the phone's Material You palette (the same tones the
+ * Pixel's own panels use). Refreshed with [BubblePalette.refresh], so a new wallpaper or dark
+ * mode shows up the next time the menu opens.
+ */
+object SystemDial {
+    /** Null before Android 12, where the theme falls back to Classic. */
+    @Volatile
+    var colors: DialColors? = null
+        private set
+
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    fun refresh(context: Context) {
+        if (!supported) return
+        fun c(id: Int) = context.getColor(id)
+        val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        colors = if (dark) {
+            DialColors(
+                scrim = 0xFF000000.toInt(), scrimAlpha = 165,
+                band = DialColors.withAlpha(c(android.R.color.system_neutral2_800), 0xF2),
+                edgeOuter = DialColors.withAlpha(c(android.R.color.system_accent1_300), 0x40),
+                glow = DialColors.withAlpha(c(android.R.color.system_accent1_300), 0x66),
+                pill = c(android.R.color.system_accent1_100),
+                pillText = c(android.R.color.system_accent1_900),
+                hintText = c(android.R.color.system_neutral1_50),
+            )
+        } else {
+            DialColors(
+                scrim = 0xFF000000.toInt(), scrimAlpha = 110,
+                band = DialColors.withAlpha(c(android.R.color.system_accent2_50), 0xF5),
+                edgeOuter = DialColors.withAlpha(c(android.R.color.system_accent1_600), 0x33),
+                glow = DialColors.withAlpha(c(android.R.color.system_accent1_400), 0x55),
+                pill = c(android.R.color.system_accent1_700),
+                pillText = c(android.R.color.system_accent1_0),
+                hintText = c(android.R.color.system_neutral1_900),
+            )
+        }
     }
 }

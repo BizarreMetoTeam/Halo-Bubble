@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yogeshpaliyal.halo.data.IconShape
 import com.yogeshpaliyal.halo.data.IconShapes
+import com.yogeshpaliyal.halo.overlay.SystemDial
 import com.yogeshpaliyal.halo.overlay.BubbleCharacter
 import com.yogeshpaliyal.halo.overlay.BubblePalette
 import com.yogeshpaliyal.halo.overlay.BubbleRenderer
@@ -277,7 +278,7 @@ fun DialThemeRow(theme: DialTheme, palette: BubblePalette, onTheme: (DialTheme) 
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        DialTheme.entries.forEach { t ->
+        DialTheme.entries.filter { it != DialTheme.SYSTEM || SystemDial.supported }.forEach { t ->
             val selected = t == theme
             Column(
                 Modifier

@@ -5,6 +5,7 @@ import com.yogeshpaliyal.halo.overlay.Accessory
 import com.yogeshpaliyal.halo.overlay.BubbleCharacter
 import com.yogeshpaliyal.halo.overlay.BubblePalette
 import com.yogeshpaliyal.halo.overlay.DialTheme
+import com.yogeshpaliyal.halo.overlay.SystemDial
 import android.content.SharedPreferences
 import androidx.core.content.edit
 
@@ -60,6 +61,7 @@ object Prefs {
     const val KEY_MENU_STYLE = "menu_style"
     const val KEY_TRIGGER = "trigger"
     private const val KEY_HANDLE_Y = "handle_y"
+    private const val KEY_SIDEBAR_POSITION = "sidebar_position"
 
     private fun sp(context: Context): SharedPreferences =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -221,7 +223,9 @@ object Prefs {
     fun dialTheme(context: Context): DialTheme =
         sp(context).getString(KEY_DIAL_THEME, null)
             ?.let { runCatching { DialTheme.valueOf(it) }.getOrNull() }
-            ?: DialTheme.CLASSIC
+            ?.takeIf { it != DialTheme.SYSTEM || SystemDial.supported }
+            // Untouched: follow the phone's own colours where it has them.
+            ?: if (SystemDial.supported) DialTheme.SYSTEM else DialTheme.CLASSIC
 
     fun setDialTheme(context: Context, theme: DialTheme) = sp(context).edit { putString(KEY_DIAL_THEME, theme.name) }
 
@@ -277,6 +281,14 @@ object Prefs {
 
     fun setTrigger(context: Context, style: TriggerStyle) =
         sp(context).edit { putString(KEY_TRIGGER, style.name) }
+
+    fun sidebarPosition(context: Context): SidebarPosition =
+        sp(context).getString(KEY_SIDEBAR_POSITION, null)
+            ?.let { runCatching { SidebarPosition.valueOf(it) }.getOrNull() }
+            ?: SidebarPosition.NEAR
+
+    fun setSidebarPosition(context: Context, position: SidebarPosition) =
+        sp(context).edit { putString(KEY_SIDEBAR_POSITION, position.name) }
 
     /** Top of the edge handle's window, in px. */
     fun handleY(context: Context, default: Int): Int = sp(context).getInt(KEY_HANDLE_Y, default)

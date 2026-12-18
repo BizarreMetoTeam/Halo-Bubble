@@ -462,6 +462,7 @@ class HaloService : Service() {
             bottomInset = bottom,
             showCloseFloating = floatingOn,
             floatingOpen = if (floatingOn) FloatingWindows.openCount(this) else 0,
+            position = Prefs.sidebarPosition(this),
         )
         addMenuWindow(view, tapMode, owner = null)
         menuFromHandle = true
@@ -598,6 +599,7 @@ class HaloService : Service() {
             bottomInset = bottom,
             showCloseFloating = floatingOn,
             floatingOpen = floatingOpen,
+            position = Prefs.sidebarPosition(this),
         )
     }
 
