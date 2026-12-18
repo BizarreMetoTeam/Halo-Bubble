@@ -62,6 +62,8 @@ import com.yogeshpaliyal.halo.data.Folder
 import com.yogeshpaliyal.halo.data.Folders
 import com.yogeshpaliyal.halo.data.Permissions
 import com.yogeshpaliyal.halo.data.Prefs
+import com.yogeshpaliyal.halo.data.MenuStyle
+import com.yogeshpaliyal.halo.data.TriggerStyle
 import com.yogeshpaliyal.halo.data.Shortcut
 import com.yogeshpaliyal.halo.data.ShortcutResult
 import com.yogeshpaliyal.halo.data.Shortcuts
@@ -238,8 +240,15 @@ fun HomeScreen() {
     var floating by remember { mutableStateOf(Prefs.floatingWindows(context)) }
     var menuStyle by remember { mutableStateOf(Prefs.menuStyle(context)) }
     var trigger by remember { mutableStateOf(Prefs.trigger(context)) }
+    // Six on the dial; the scrolling sidebar takes more.
+    val maxFavorites = if (trigger == TriggerStyle.HANDLE || menuStyle == MenuStyle.SIDEBAR) {
+        Prefs.MAX_SIDEBAR_FAVORITES
+    } else {
+        Prefs.MAX_FAVORITES
+    }
     var sidebarOffset by remember { mutableFloatStateOf(Prefs.sidebarOffset(context)) }
     var sidebarRows by remember { mutableIntStateOf(Prefs.sidebarRows(context)) }
+    var handlePosition by remember { mutableFloatStateOf(Prefs.handlePosition(context)) }
     val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
     val openBubbleSettings = {
         runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
@@ -395,6 +404,12 @@ fun HomeScreen() {
             item {
                 FavoritesCard(
                     favorites = favoriteEntries,
+                    // The sidebar scrolls, so it takes more favourites: show room for one more.
+                    slots = if (maxFavorites > Prefs.MAX_FAVORITES) {
+                        ((favoriteEntries.size + 1 + 2) / 3 * 3).coerceIn(Prefs.MAX_FAVORITES, maxFavorites)
+                    } else {
+                        Prefs.MAX_FAVORITES
+                    },
                     onAdd = { showPicker = true },
                     // Removing a folder only frees its slot; it stays in the picker to add back.
                     onRemove = { favorites = Prefs.toggleFavorite(context, it.key) },
@@ -453,6 +468,8 @@ fun HomeScreen() {
                     onSidebarOffset = { sidebarOffset = it; Prefs.setSidebarOffset(context, it) },
                     sidebarRows = sidebarRows,
                     onSidebarRows = { sidebarRows = it; Prefs.setSidebarRows(context, it) },
+                    handlePosition = handlePosition,
+                    onHandlePosition = { handlePosition = it; Prefs.setHandlePosition(context, it) },
                 )
                 }
             }
@@ -676,10 +693,11 @@ fun HomeScreen() {
             loading = !appsLoaded,
             apps = folderEntries + shortcutEntries + apps,
             selected = favorites,
+            limit = maxFavorites,
             onToggle = { favorites = Prefs.toggleFavorite(context, it.key) },
             onDismiss = { showPicker = false },
             leadingRow = {
-                val room = favorites.size < Prefs.MAX_FAVORITES
+                val room = favorites.size < maxFavorites
                 Column {
                     NewFolderRow(enabled = room) {
                         showPicker = false

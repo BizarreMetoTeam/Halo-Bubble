@@ -159,7 +159,7 @@ object Shortcuts {
             return true
         }
         if (i >= 0) return true // edited one that isn't a favourite: leave it that way
-        if (favs.size >= Prefs.MAX_FAVORITES) return false
+        if (favs.size >= Prefs.maxFavorites(context)) return false
         Prefs.setFavorites(context, favs + shortcut.key)
         return true
     }

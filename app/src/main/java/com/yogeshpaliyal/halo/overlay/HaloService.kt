@@ -162,6 +162,7 @@ class HaloService : Service() {
                 applySideSetting()
                 handle?.readd()
             }
+            Prefs.KEY_HANDLE_POS -> handle?.applyPosition()
             Prefs.KEY_TRIGGER -> {
                 // Swap the bubble for the handle (or back): rebuild the windows.
                 if (docks.isNotEmpty() || handle != null) {
@@ -1017,7 +1018,7 @@ class HaloService : Service() {
             val h = px(HandleView.TOUCH_HEIGHT_DP)
             params = overlayParams(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
             params.x = if (onRight) screen.x - w else 0
-            params.y = clampY(Prefs.handleY(ctx, (screen.y * 0.4f).toInt()))
+            params.y = yFor(Prefs.handlePosition(ctx))
             if (hiddenNow) params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             val v = HandleView(ctx, onRight, this)
             if (hiddenNow) v.alpha = 0f
@@ -1047,6 +1048,20 @@ class HaloService : Service() {
             v.animate().alpha(if (hide) 0f else 1f).setDuration(150).start()
         }
 
+        /** Window top for a 0..1 height setting: the same spot in portrait and landscape. */
+        private fun yFor(fraction: Float): Int {
+            val (top, bottom) = safeInsets()
+            val free = screenSize().y - top - bottom - params.height
+            return top + (free.coerceAtLeast(0) * fraction.coerceIn(0f, 1f)).toInt()
+        }
+
+        /** The height setting changed (slider in the app): move there. */
+        fun applyPosition() {
+            val v = view ?: return
+            params.y = yFor(Prefs.handlePosition(ctx))
+            runCatching { wm.updateViewLayout(v, params) }
+        }
+
         private fun clampY(y: Int): Int {
             val (top, bottom) = safeInsets()
             val max = screenSize().y - bottom - params.height
@@ -1071,7 +1086,11 @@ class HaloService : Service() {
             runCatching { wm.updateViewLayout(v, params) }
         }
 
-        override fun onHandleDragEnd() = Prefs.setHandleY(ctx, params.y)
+        override fun onHandleDragEnd() {
+            val (top, bottom) = safeInsets()
+            val free = screenSize().y - top - bottom - params.height
+            if (free > 0) Prefs.setHandlePosition(ctx, (params.y - top).toFloat() / free)
+        }
     }
 
     // --- foreground notification ----------------------------------------------------------

@@ -139,7 +139,7 @@ class AppRepository(context: Context) {
     }
 
     fun favorites(): List<AppEntry> =
-        Prefs.favorites(context).mapNotNull(::entryFor).take(Prefs.MAX_FAVORITES)
+        Prefs.favorites(context).mapNotNull(::entryFor).take(Prefs.maxFavorites(context))
 
     /** A folder with whichever of its apps are still installed. */
     private fun folderEntry(key: String): AppEntry? {

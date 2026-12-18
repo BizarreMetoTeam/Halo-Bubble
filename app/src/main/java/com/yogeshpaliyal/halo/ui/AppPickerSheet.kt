@@ -76,7 +76,7 @@ fun AppPickerSheet(
 ) {
     val res = LocalContext.current.resources
     val titleText = title ?: stringResource(R.string.picker_title)
-    val count: (Int) -> String = countLabel ?: { res.getString(R.string.picker_count, it, Prefs.MAX_FAVORITES) }
+    val count: (Int) -> String = countLabel ?: { res.getString(R.string.picker_count, it, limit ?: Prefs.MAX_FAVORITES) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     val full = limit != null && selected.size >= limit

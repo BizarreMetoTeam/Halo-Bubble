@@ -380,6 +380,8 @@ private const val COLUMNS = 3
 @Composable
 fun FavoritesCard(
     favorites: List<AppEntry>,
+    /** Slots shown: the dial's six, or more for the sidebar (rounded up to whole rows). */
+    slots: Int = Prefs.MAX_FAVORITES,
     onAdd: () -> Unit,
     onRemove: (AppEntry) -> Unit,
     onMove: (index: Int, delta: Int) -> Unit,
@@ -421,7 +423,7 @@ fun FavoritesCard(
             }
             Spacer(Modifier.height(14.dp))
             val target = targetIndex()
-            (0 until Prefs.MAX_FAVORITES).chunked(COLUMNS).forEach { row ->
+            (0 until slots).chunked(COLUMNS).forEach { row ->
                 // The dragged slot must draw above the other row too, so lift its whole row.
                 Row(
                     Modifier.zIndex(if (dragIndex in row) 1f else 0f),
@@ -659,6 +661,8 @@ fun GesturesCard(
     onSidebarOffset: (Float) -> Unit,
     sidebarRows: Int,
     onSidebarRows: (Int) -> Unit,
+    handlePosition: Float,
+    onHandlePosition: (Float) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -723,6 +727,29 @@ fun GesturesCard(
                 onSelect = onTrigger,
             )
             if (trigger == TriggerStyle.HANDLE) {
+                SettingRow(
+                    SettingIcons.Edge,
+                    stringResource(R.string.handle_position),
+                    stringResource(R.string.handle_position_body),
+                ) {
+                    Text(
+                        stringResource(
+                            when {
+                                handlePosition < 0.2f -> R.string.sidebar_pos_top
+                                handlePosition > 0.8f -> R.string.sidebar_pos_bottom
+                                else -> R.string.sidebar_pos_center
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = handlePosition,
+                    onValueChange = onHandlePosition,
+                    valueRange = 0f..1f,
+                    modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
+                )
                 SettingRow(
                     SettingIcons.Sidebar,
                     stringResource(R.string.menu_style),

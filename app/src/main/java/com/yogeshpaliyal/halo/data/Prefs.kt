@@ -11,7 +11,10 @@ import androidx.core.content.edit
 
 /** Small settings store. Favourites are kept as an ordered, comma-separated package list. */
 object Prefs {
+    /** Favourites on the dial's inner ring. */
     const val MAX_FAVORITES = 6
+    /** Favourites the sidebar can hold; its column scrolls. */
+    const val MAX_SIDEBAR_FAVORITES = 24
     const val MAX_RECENTS = 8
 
     private const val FILE = "halo"
@@ -60,7 +63,7 @@ object Prefs {
     const val KEY_FLOATING_WINDOWS = "floating_windows"
     const val KEY_MENU_STYLE = "menu_style"
     const val KEY_TRIGGER = "trigger"
-    private const val KEY_HANDLE_Y = "handle_y"
+    const val KEY_HANDLE_POS = "handle_pos"
     private const val KEY_SIDEBAR_OFFSET = "sidebar_offset"
     private const val KEY_SIDEBAR_ROWS = "sidebar_rows"
     const val MIN_SIDEBAR_ROWS = 3
@@ -75,13 +78,14 @@ object Prefs {
             .filter { it.isNotBlank() }
 
     fun setFavorites(context: Context, packages: List<String>) = sp(context).edit {
-        putString(KEY_FAVORITES, packages.take(MAX_FAVORITES).joinToString(","))
+        // Kept even past the dial's six, so switching between dial and sidebar loses nothing.
+        putString(KEY_FAVORITES, packages.take(MAX_SIDEBAR_FAVORITES).joinToString(","))
     }
 
     /** [key] is [AppEntry.key]: the package name, plus "@profile" for work apps, or "action:…" for quick actions. */
     fun toggleFavorite(context: Context, key: String): List<String> {
         val current = favorites(context).toMutableList()
-        if (!current.remove(key) && current.size < MAX_FAVORITES) current += key
+        if (!current.remove(key) && current.size < maxFavorites(context)) current += key
         setFavorites(context, current)
         return current
     }
@@ -296,9 +300,18 @@ object Prefs {
     fun setSidebarRows(context: Context, rows: Int) =
         sp(context).edit { putInt(KEY_SIDEBAR_ROWS, rows.coerceIn(MIN_SIDEBAR_ROWS, MAX_SIDEBAR_ROWS)) }
 
-    /** Top of the edge handle's window, in px. */
-    fun handleY(context: Context, default: Int): Int = sp(context).getInt(KEY_HANDLE_Y, default)
-    fun setHandleY(context: Context, y: Int) = sp(context).edit { putInt(KEY_HANDLE_Y, y) }
+    /** The menu opens as the sidebar: from the edge handle, or with the Sidebar menu style. */
+    fun usesSidebar(context: Context): Boolean =
+        trigger(context) == TriggerStyle.HANDLE || menuStyle(context) == MenuStyle.SIDEBAR
+
+    /** How many favourites can be picked: six for the dial, more for the scrolling sidebar. */
+    fun maxFavorites(context: Context): Int =
+        if (usesSidebar(context)) MAX_SIDEBAR_FAVORITES else MAX_FAVORITES
+
+    /** Edge handle height on screen: 0 = top, 1 = bottom of the free space, any orientation. */
+    fun handlePosition(context: Context): Float = sp(context).getFloat(KEY_HANDLE_POS, 0.4f)
+    fun setHandlePosition(context: Context, value: Float) =
+        sp(context).edit { putFloat(KEY_HANDLE_POS, value.coerceIn(0f, 1f)) }
 
     /** Show dots for apps with notifications. Off by default: it needs Notification access. */
     fun notificationDots(context: Context): Boolean = sp(context).getBoolean(KEY_NOTIFICATION_DOTS, false)

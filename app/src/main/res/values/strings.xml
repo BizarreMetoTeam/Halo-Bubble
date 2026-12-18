@@ -90,7 +90,7 @@
 
     <!-- Favourites -->
     <string name="favourites">Favourites</string>
-    <string name="favourites_hint">Inner ring, top to bottom. Hold and drag to reorder, tap for options. Add folders from Edit.</string>
+    <string name="favourites_hint">Inner ring (or the sidebar), top to bottom. The dial shows the first 6; the sidebar takes up to 24. Hold and drag to reorder, tap for options. Add folders from Edit.</string>
     <string name="add_favourite">Add favourite</string>
     <string name="move_earlier">Move earlier</string>
     <string name="move_later">Move later</string>
@@ -407,6 +407,8 @@
     <string name="sidebar_pos_bottom">Bottom</string>
     <string name="sidebar_rows">Icons before scrolling</string>
     <string name="sidebar_rows_body">How many apps a sidebar column shows; scroll for the rest</string>
+    <string name="handle_position">Handle position</string>
+    <string name="handle_position_body">Higher or lower on the edge; the same in portrait and landscape. You can also slide along the handle.</string>
     <string name="menu_style_handle_detail">The edge handle always opens the sidebar</string>
     <string name="menu_style">Menu style</string>
     <string name="menu_style_dial">Dial</string>

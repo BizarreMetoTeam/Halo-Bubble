@@ -69,7 +69,7 @@ object Folders {
             Prefs.setFavorites(context, favs) // pings listeners so the bubble's dot updates
             return true
         }
-        if (favs.size >= Prefs.MAX_FAVORITES) return false
+        if (favs.size >= Prefs.maxFavorites(context)) return false
         Prefs.setFavorites(context, favs + clean.key)
         return true
     }
