@@ -1,5 +1,5 @@
-Halo Bubble 1.2.4
+Halo Bubble 1.2.5
 
-- Sidebar: a new, smoother fade at the ends of a scrolling column. The apps are drawn off screen and faded with a soft gradient that reaches under the arrows, so they melt into the panel with no lines or cut edges.
+- Sidebar: the scroll arrows now sit on clean panel. The area under each arrow is fully clear, and the apps fade in just past it.
 
-Installs over 1.2.3. Signed with the key committed in this repository.
+Installs over 1.2.4. Signed with the key committed in this repository.

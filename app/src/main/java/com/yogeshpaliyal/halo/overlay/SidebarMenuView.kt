@@ -168,7 +168,7 @@ class SidebarMenuView(
     }
     private val rect = RectF()
     /** How long the fade at a scrolling column's ends is (the arrow strip, then about half a row). */
-    private val fadeLen get() = hintPad + cell * 0.55f
+    private val fadeLen get() = cell * 0.6f
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -616,22 +616,30 @@ class SidebarMenuView(
         val ramp = (cell - iconSize) / 2f + c.hint + 1f
         val topWeight = (c.scroll / ramp).coerceIn(0f, 1f)
         val bottomWeight = ((c.maxScroll - c.scroll) / ramp).coerceIn(0f, 1f)
-        val f = (fadeLen / h).coerceAtMost(0.45f)
+        // Fully clear under the arrow (its strip and a little more), then easing in, so the
+        // arrow never sits on top of a half-seen app.
+        val clear = ((c.hint + px(6f)) / h).coerceAtMost(0.2f)
+        val f = (fadeLen / h).coerceAtMost(0.45f - clear)
         val n = FADE_STEPS
-        val colors = IntArray(2 * n + 2)
-        val stops = FloatArray(2 * n + 2)
+        val colors = IntArray(2 * n + 4)
+        val stops = FloatArray(2 * n + 4)
+        val topClear = Color.argb(((1f - topWeight) * 255).toInt(), 0, 0, 0)
+        colors[0] = topClear
+        stops[0] = 0f
         for (i in 0..n) {
             val t = i / n.toFloat()
             val a = 1f - topWeight * (1f - ease(t))
-            colors[i] = Color.argb((a * 255).toInt(), 0, 0, 0)
-            stops[i] = t * f
+            colors[1 + i] = Color.argb((a * 255).toInt(), 0, 0, 0)
+            stops[1 + i] = clear + t * f
         }
         for (i in 0..n) {
             val t = i / n.toFloat()
             val a = 1f - bottomWeight * (1f - ease(1f - t))
-            colors[n + 1 + i] = Color.argb((a * 255).toInt(), 0, 0, 0)
-            stops[n + 1 + i] = 1f - f + t * f
+            colors[n + 2 + i] = Color.argb((a * 255).toInt(), 0, 0, 0)
+            stops[n + 2 + i] = 1f - clear - f + t * f
         }
+        colors[2 * n + 3] = Color.argb(((1f - bottomWeight) * 255).toInt(), 0, 0, 0)
+        stops[2 * n + 3] = 1f
         maskPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), colors, stops, Shader.TileMode.CLAMP)
         bc.drawRect(0f, 0f, w.toFloat(), h.toFloat(), maskPaint)
         canvas.drawBitmap(bmp, left, top, bitmapPaint)
