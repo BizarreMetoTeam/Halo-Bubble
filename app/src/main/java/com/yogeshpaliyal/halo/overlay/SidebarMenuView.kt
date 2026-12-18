@@ -9,7 +9,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.LinearGradient
-import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.text.TextPaint
@@ -165,8 +166,10 @@ class SidebarMenuView(
         strokeWidth = px(2.5f)
     }
     private val rect = RectF()
-    private val fadePaint = Paint()
-    private val fadeClip = Path()
+    /** Erases along a gradient (DST_OUT): the apps' soft ends in a scrolling column. */
+    private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+    /** How far the apps fade out at either end of a scrolling column. */
+    private val fadeLen get() = cell * 0.55f
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -529,12 +532,16 @@ class SidebarMenuView(
             val fade = p * if (isFolder) folderProgress.coerceIn(0f, 1f) else 1f
             val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else p)
             drawPanel(canvas, c, x, fade)
-            canvas.save()
-            // A scrolling column keeps its apps strictly between the arrows; a short one needs no
-            // clip, so nothing (the highlight included) is ever cut off. A bit wider either way, for
-            // the highlight's sides.
-            if (c.maxScroll > 0f) {
-                canvas.clipRect(x - colW / 2f - px(14f), c.top, x + colW / 2f + px(14f), c.top + c.viewH)
+            // A scrolling column draws its apps into a layer of their own, kept between the arrows,
+            // so they can fade out softly at the ends (see fadeEnds). A short one needs neither, so
+            // nothing, the highlight included, is ever cut off.
+            val scrolling = c.maxScroll > 0f
+            val layerLeft = x - colW / 2f - px(14f)
+            val layerRight = x + colW / 2f + px(14f)
+            val saved = if (scrolling) {
+                canvas.saveLayer(layerLeft, c.top, layerRight, c.top + c.viewH, null)
+            } else {
+                canvas.save()
             }
             c.items.forEachIndexed { row, app ->
                 val y = rowY(c, row)
@@ -560,7 +567,8 @@ class SidebarMenuView(
                     canvas.drawCircle(bx, by, size * 0.11f, badgePaint)
                 }
             }
-            canvas.restore()
+            if (scrolling) fadeEnds(canvas, c, layerLeft, layerRight)
+            canvas.restoreToCount(saved)
             if (c.hasClose) {
                 val y = closeY(c)
                 drawClose(canvas, x, y, fade)
@@ -581,44 +589,46 @@ class SidebarMenuView(
         if (text != null) drawLabel(canvas, text, selY, p)
     }
 
-    /** Small arrows at a scrolling column's ends, where more apps are hidden. */
+    /**
+     * Fades the apps out towards the ends of a scrolling column, by erasing them along a gradient
+     * in their own layer: they melt into the panel instead of meeting a hard edge. The fade grows
+     * with how far there is to scroll, so it never pops in.
+     */
+    private fun fadeEnds(canvas: Canvas, c: Column, left: Float, right: Float) {
+        val len = fadeLen
+        val topLen = minOf(c.scroll, len)
+        if (topLen > 0.5f) {
+            eraser.shader = LinearGradient(
+                0f, c.top, 0f, c.top + topLen, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP,
+            )
+            canvas.drawRect(left, c.top, right, c.top + topLen, eraser)
+        }
+        val bottomLen = minOf(c.maxScroll - c.scroll, len)
+        if (bottomLen > 0.5f) {
+            val end = c.top + c.viewH
+            eraser.shader = LinearGradient(
+                0f, end - bottomLen, 0f, end, Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP,
+            )
+            canvas.drawRect(left, end - bottomLen, right, end, eraser)
+        }
+    }
+
+    /** Small arrows at a scrolling column's ends, fading in as there is more to scroll. */
     private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
         if (c.maxScroll <= 0f) return
-        // Fade the panel's colour over apps scrolled half out, so the arrow sits on a clean edge.
-        val base = (theme.band and 0x00FFFFFF) or ((fade * maxOf(bandAlpha, 230)).toInt() shl 24)
-        val clear = theme.band and 0x00FFFFFF
-        val left = x - colW / 2f
-        val right = x + colW / 2f
-        // Inside the panel's rounded ends only.
-        canvas.save()
-        rect.set(left, panelTop(c), right, panelBottom(c))
-        fadeClip.reset()
-        fadeClip.addRoundRect(rect, colW / 2f, colW / 2f, Path.Direction.CW)
-        canvas.clipPath(fadeClip)
-        if (c.scroll > 1f) {
-            val y0 = c.top
-            val y1 = c.top + px(14f)
-            fadePaint.shader = LinearGradient(0f, y0, 0f, y1, base, clear, Shader.TileMode.CLAMP)
-            canvas.drawRect(left, y0, right, y1, fadePaint)
-        }
-        if (c.scroll < c.maxScroll - 1f) {
-            val y0 = c.top + c.viewH - px(14f)
-            val y1 = c.top + c.viewH
-            fadePaint.shader = LinearGradient(0f, y0, 0f, y1, clear, base, Shader.TileMode.CLAMP)
-            canvas.drawRect(left, y0, right, y1, fadePaint)
-        }
-        canvas.restore()
         closeLine.color = theme.hintText
         closeLine.strokeWidth = px(2f)
-        val a = px(5f)
-        if (c.scroll > 1f) {
-            closeLine.alpha = (fade * 170).toInt()
+        val a = px(5f) * scale
+        val upAmount = (c.scroll / fadeLen).coerceIn(0f, 1f)
+        if (upAmount > 0f) {
+            closeLine.alpha = (fade * 170 * upAmount).toInt()
             val y = c.top - c.hint / 2f
             canvas.drawLine(x - a, y + a / 2f, x, y - a / 2f, closeLine)
             canvas.drawLine(x, y - a / 2f, x + a, y + a / 2f, closeLine)
         }
-        if (c.scroll < c.maxScroll - 1f) {
-            closeLine.alpha = (fade * 170).toInt()
+        val downAmount = ((c.maxScroll - c.scroll) / fadeLen).coerceIn(0f, 1f)
+        if (downAmount > 0f) {
+            closeLine.alpha = (fade * 170 * downAmount).toInt()
             val y = c.top + c.viewH + c.hint / 2f
             canvas.drawLine(x - a, y - a / 2f, x, y + a / 2f, closeLine)
             canvas.drawLine(x, y + a / 2f, x + a, y - a / 2f, closeLine)
