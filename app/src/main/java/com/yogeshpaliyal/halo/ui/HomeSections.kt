@@ -107,8 +107,8 @@ fun HomeFooter(version: String, onReplayTutorial: () -> Unit) {
     }
 }
 
-const val SOURCE_URL = "https://github.com/yogeshpaliyal/Halo"
-const val COMMUNITY_URL = "https://github.com/yogeshpaliyal/Halo/discussions"
+const val SOURCE_URL = "https://github.com/BizarreMetoTeam/Halo-Bubble"
+const val COMMUNITY_URL = "https://github.com/BizarreMetoTeam/Halo-Bubble/issues"
 
 /** Open apps in a floating window (a system bubble), and the one permission that needs. */
 @Composable
@@ -150,5 +150,34 @@ fun FloatingWindowsCard(
                 )
             }
         }
+    }
+}
+
+/** App-wide settings: the app's language and the "bubble is on" status notification. */
+@Composable
+fun AppSettingsCard(
+    language: com.yogeshpaliyal.halo.data.AppLanguage,
+    onLanguage: (com.yogeshpaliyal.halo.data.AppLanguage) -> Unit,
+    statusHidden: Boolean,
+    onStatusSettings: () -> Unit,
+) {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    SettingsGroup(stringResource(R.string.group_app)) {
+        ChoiceRow(
+            icon = SettingIcons.Language,
+            title = stringResource(R.string.lang_title),
+            value = language,
+            options = com.yogeshpaliyal.halo.data.AppLanguage.entries,
+            label = { res.getString(it.labelRes) },
+            detail = { res.getString(R.string.lang_body) },
+            optionIcon = { SettingIcons.Language },
+            onSelect = onLanguage,
+        )
+        ActionRow(
+            SettingIcons.Dots,
+            stringResource(R.string.status_notif),
+            stringResource(if (statusHidden) R.string.status_notif_hidden else R.string.status_notif_shown),
+            onClick = onStatusSettings,
+        )
     }
 }

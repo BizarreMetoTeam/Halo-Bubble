@@ -68,6 +68,11 @@ class HaloService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // Menus and notifications in the app's own language (before Android 13 it isn't automatic).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(com.yogeshpaliyal.halo.data.Languages.wrap(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         startAsForeground()
@@ -1123,6 +1128,17 @@ class HaloService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "bubble"
+
+        /** The "bubble is on" notification's channel settings, where it can be switched off. */
+        fun statusNotificationSettings(context: Context): Intent =
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+
+        /** True when the user switched the status notification's channel off. */
+        fun statusNotificationHidden(context: Context): Boolean =
+            context.getSystemService(NotificationManager::class.java)
+                .getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
         private const val APP_WATCH_MS = 1000L
         /** Share of the bubble window hidden past the edge when tucked. */
         private const val TUCK_FRACTION = 0.5f

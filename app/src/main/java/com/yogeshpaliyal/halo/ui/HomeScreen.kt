@@ -62,6 +62,7 @@ import com.yogeshpaliyal.halo.data.Folder
 import com.yogeshpaliyal.halo.data.Folders
 import com.yogeshpaliyal.halo.data.Permissions
 import com.yogeshpaliyal.halo.data.Prefs
+import com.yogeshpaliyal.halo.data.Languages
 import com.yogeshpaliyal.halo.data.MenuStyle
 import com.yogeshpaliyal.halo.data.TriggerStyle
 import com.yogeshpaliyal.halo.data.Shortcut
@@ -249,6 +250,8 @@ fun HomeScreen() {
     var sidebarRows by remember { mutableIntStateOf(Prefs.sidebarRows(context)) }
     var handlePosition by remember { mutableFloatStateOf(Prefs.handlePosition(context)) }
     var handleOnRight by remember { mutableStateOf(Prefs.bubbleOnRight(context)) }
+    var language by remember { mutableStateOf(Languages.current(context)) }
+    val statusHidden = remember(resumeTick) { HaloService.statusNotificationHidden(context) }
     // The edge handle replaces the bubble: bubble-only settings and the bubble tutorial step aside.
     val handleMode = trigger == TriggerStyle.HANDLE
     val sidebarMode = handleMode || menuStyle == MenuStyle.SIDEBAR
@@ -538,6 +541,25 @@ fun HomeScreen() {
                     hideClosed = hideClosedRecents,
                     onHideClosed = { hideClosedRecents = it; Prefs.setHideClosedRecents(context, it) },
                 )
+                }
+            }
+            item {
+                Section(stringResource(R.string.group_app)) {
+                    AppSettingsCard(
+                        language = language,
+                        onLanguage = { lang ->
+                            language = lang
+                            Languages.set(context, lang)
+                            // Android 13+ restarts the screen itself; before that, do it here.
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                (context as? android.app.Activity)?.recreate()
+                            }
+                        },
+                        statusHidden = statusHidden,
+                        onStatusSettings = {
+                            runCatching { context.startActivity(HaloService.statusNotificationSettings(context)) }
+                        },
+                    )
                 }
             }
             item { PrivateSpaceNote() }

@@ -1,6 +1,8 @@
 package com.yogeshpaliyal.halo.ui
 
+import android.content.Context
 import android.os.Build
+import com.yogeshpaliyal.halo.data.Languages
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,8 +18,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Languages.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // English on first start, even on a phone in another language (switchable in settings).
+        Languages.applyDefault(this)
         enableEdgeToEdge()
         setContent { HaloTheme { HomeScreen() } }
     }

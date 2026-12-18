@@ -341,6 +341,14 @@
     <string name="tag_shortcut">Shortcut</string>
 
     <!-- Floating windows: apps opened from the dial in a system bubble. -->
+    <string name="group_app">App</string>
+    <string name="lang_title">Language</string>
+    <string name="lang_body">The app\'s own language, whatever the phone uses</string>
+    <string name="lang_english" translatable="false">English</string>
+    <string name="lang_ukrainian" translatable="false">Українська</string>
+    <string name="status_notif">Status notification</string>
+    <string name="status_notif_shown">The \"bubble is on\" notification. Turn it off in its settings; Halo Bubble keeps running.</string>
+    <string name="status_notif_hidden">Turned off. Halo Bubble keeps running without it.</string>
     <string name="floating_title">Floating windows</string>
     <string name="floating_group">Android bubbles</string>
     <string name="trigger">Open the menu from</string>

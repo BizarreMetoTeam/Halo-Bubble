@@ -89,6 +89,8 @@ object SettingIcons {
     val BothEdges by lazy { icon("both_edges", "M3 3v18M21 3v18" + circle(8f, 9f, 2.5f) + circle(16f, 15f, 2.5f)) }
     val Tablet by lazy { icon("tablet", "M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10.5 18h3") }
     val Fullscreen by lazy { icon("fullscreen", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }
+    /** A globe, for the app's language. */
+    val Language by lazy { icon("language", circle(12f, 12f, 9f) + "M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z") }
     /** Two half-rings opening from the right edge. */
     val Dial by lazy { icon("dial", "M20 5a7 7 0 0 0 0 14M20 1.5a10.5 10.5 0 0 0 0 21") }
     /** Two tall panels against the right edge. */

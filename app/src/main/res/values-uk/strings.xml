@@ -273,6 +273,12 @@
     <string name="shortcut_open_failed">Не вдалося відкрити цей ярлик</string>
     <string name="tag_link">Посилання</string>
     <string name="tag_shortcut">Ярлик</string>
+    <string name="group_app">Застосунок</string>
+    <string name="lang_title">Мова</string>
+    <string name="lang_body">Мова застосунку, незалежно від мови телефона</string>
+    <string name="status_notif">Сповіщення про стан</string>
+    <string name="status_notif_shown">Сповіщення «бульбашка увімкнена». Вимкніть його в налаштуваннях; Halo Bubble працюватиме далі.</string>
+    <string name="status_notif_hidden">Вимкнено. Halo Bubble працює й без нього.</string>
     <string name="floating_title">Плаваючі вікна</string>
     <string name="floating_group">Бульбашки Android</string>
     <string name="trigger">Відкривати меню з</string>
