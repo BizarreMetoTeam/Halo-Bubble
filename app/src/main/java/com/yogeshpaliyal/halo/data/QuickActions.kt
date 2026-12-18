@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import com.yogeshpaliyal.halo.R
+import com.yogeshpaliyal.halo.overlay.FloatingWindows
 
 /**
  * Non-app items that can sit in the favourites ring. None of them needs a permission:
@@ -22,6 +23,8 @@ enum class QuickAction(val key: String, @StringRes val labelRes: Int) {
     FLASHLIGHT("action:flashlight", R.string.action_flashlight),
     VOLUME("action:volume", R.string.action_volume),
     PLAY_PAUSE("action:play_pause", R.string.action_play_pause),
+    /** Closes every app Halo opened in a floating window (bubble). */
+    CLOSE_FLOATING("action:close_floating", R.string.action_close_floating),
     ;
 
     companion object {
@@ -43,10 +46,14 @@ object QuickActions {
         QuickAction.FLASHLIGHT -> if (torchOn) R.drawable.ic_action_flashlight_on else R.drawable.ic_action_flashlight
         QuickAction.VOLUME -> R.drawable.ic_action_volume
         QuickAction.PLAY_PAUSE -> R.drawable.ic_action_play_pause
+        QuickAction.CLOSE_FLOATING -> R.drawable.ic_action_close_floating
     }
 
-    fun isAvailable(context: Context, action: QuickAction): Boolean =
-        action != QuickAction.FLASHLIGHT || torchCamera(context) != null
+    fun isAvailable(context: Context, action: QuickAction): Boolean = when (action) {
+        QuickAction.FLASHLIGHT -> torchCamera(context) != null
+        QuickAction.CLOSE_FLOATING -> FloatingWindows.supported
+        else -> true
+    }
 
     fun perform(context: Context, action: QuickAction): Boolean = when (action) {
         QuickAction.FLASHLIGHT -> toggleTorch(context)
@@ -61,6 +68,11 @@ object QuickActions {
             am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
             am.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
             true
+        }
+        QuickAction.CLOSE_FLOATING -> {
+            val closed = FloatingWindows.closeAll(context)
+            if (closed == 0) Toast.makeText(context, R.string.floating_none_open, Toast.LENGTH_SHORT).show()
+            closed > 0
         }
     }
 

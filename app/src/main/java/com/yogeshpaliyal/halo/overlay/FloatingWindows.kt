@@ -213,6 +213,16 @@ object FloatingWindows {
         return bitmap
     }
 
+    /** Closes every floating window Halo opened (removing a bubble's notification closes it). Returns how many. */
+    fun closeAll(context: Context): Int {
+        if (!supported) return 0
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val ours = runCatching { nm.activeNotifications }.getOrDefault(emptyArray())
+            .filter { it.notification.channelId == CHANNEL_ID }
+        ours.forEach { nm.cancel(it.tag, it.id) }
+        return ours.size
+    }
+
     /** The app's main screen as a new document, so each bubble gets a task of its own. */
     private fun launchIntent(component: ComponentName): Intent =
         Intent(Intent.ACTION_MAIN)
