@@ -122,25 +122,6 @@ object FloatingWindows {
                     ?: return@forEach
                 if (opensOwnTask(context, component)) nm.cancel(sbn.tag, sbn.id)
             }
-        // The conversation shortcuts behind those bubbles too: SystemUI keeps a bubble around
-        // as long as its shortcut lives, even once the notification is gone.
-        val sm = context.getSystemService(ShortcutManager::class.java)
-        val stale = runCatching { sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC) }.getOrDefault(emptyList())
-            .filter { it.id.startsWith(SHORTCUT_PREFIX) }
-            .filter { sc ->
-                val pkg = sc.id.removePrefix(SHORTCUT_PREFIX)
-                val component = context.packageManager.getLaunchIntentForPackage(pkg)?.component
-                component == null || opensOwnTask(context, component)
-            }
-            .map { it.id }
-        removeShortcuts(context, stale)
-    }
-
-    private fun removeShortcuts(context: Context, ids: List<String>) {
-        if (ids.isEmpty() || !supported) return
-        val sm = context.getSystemService(ShortcutManager::class.java)
-        runCatching { sm.removeLongLivedShortcuts(ids) }
-        runCatching { sm.removeDynamicShortcuts(ids) }
     }
 
     private const val EXTRA_COMPONENT = "com.yogeshpaliyal.halo.FLOATING_COMPONENT"
@@ -291,12 +272,6 @@ object FloatingWindows {
         val ours = runCatching { nm.activeNotifications }.getOrDefault(emptyArray())
             .filter { it.notification.channelId == CHANNEL_ID }
         ours.forEach { nm.cancel(it.tag, it.id) }
-        // Drop every floating-window shortcut as well, so no bubble can linger on without one.
-        val sm = context.getSystemService(ShortcutManager::class.java)
-        val ids = runCatching { sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC) }.getOrDefault(emptyList())
-            .map { it.id }
-            .filter { it.startsWith(SHORTCUT_PREFIX) }
-        removeShortcuts(context, ids)
         return ours.size
     }
 
