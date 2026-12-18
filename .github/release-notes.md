@@ -1,6 +1,6 @@
-Halo Bubble 1.0.1
+Halo Bubble 1.0.2
 
-- Sidebar: the close-all cross is now a round button of its own, set apart below the apps.
-- Sidebar: the scroll arrows get their own space at the top and bottom, clear of the icons and the panel's edge.
+- Sidebar: a scrolling column no longer leaves a big gap at the top; its arrows take the place of the usual margin.
+- Sidebar: the highlight on the first and last app isn't cut off any more. Apps scrolled half out fade softly under the arrows.
 
-Installs over 1.0.0. Signed with the key committed in this repository.
+Installs over 1.0.1. Signed with the key committed in this repository.

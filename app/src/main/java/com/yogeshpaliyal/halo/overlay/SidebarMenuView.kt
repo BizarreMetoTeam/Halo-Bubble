@@ -8,7 +8,10 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.HapticFeedbackConstants
@@ -158,6 +161,8 @@ class SidebarMenuView(
         strokeWidth = px(2.5f)
     }
     private val rect = RectF()
+    private val fadePaint = Paint()
+    private val fadeClip = Path()
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -204,7 +209,14 @@ class SidebarMenuView(
     }
 
     /** Bottom of a column's panel. */
-    private fun panelBottom(c: Column): Float = c.top + c.viewH + c.hint + pad
+    private fun panelBottom(c: Column): Float = c.top + c.viewH + c.hint + padOf(c)
+
+    /** Top of a column's panel. */
+    private fun panelTop(c: Column): Float = c.top - c.hint - padOf(c)
+
+    /** A scrolling column trades most of its margin for the arrow strip, so it isn't taller. */
+    private fun padOf(c: Column): Float = if (c.hint > 0f) scrollPad else pad
+    private val scrollPad = px(SCROLL_PAD_DP)
 
     /** Centre of the close button: a round button of its own, just below the panel. */
     private fun closeY(c: Column): Float = panelBottom(c) + closeGap + closeD / 2f
@@ -514,7 +526,9 @@ class SidebarMenuView(
             val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else p)
             drawPanel(canvas, c, x, fade)
             canvas.save()
-            canvas.clipRect(x - colW / 2f - px(12f), c.top, x + colW / 2f + px(12f), c.top + c.viewH)
+            // The whole panel, a little wider: the highlight on the first or last app isn't cut off.
+            // Apps scrolled half out fade under the arrows instead (see drawScrollHints).
+            canvas.clipRect(x - colW / 2f - px(14f), panelTop(c), x + colW / 2f + px(14f), panelBottom(c))
             c.items.forEachIndexed { row, app ->
                 val y = rowY(c, row)
                 if (y < c.top - cell || y > c.top + c.viewH + cell) return@forEachIndexed
@@ -562,6 +576,30 @@ class SidebarMenuView(
     /** Small arrows at a scrolling column's ends, where more apps are hidden. */
     private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
         if (c.maxScroll <= 0f) return
+        // Fade the panel's colour over apps scrolled half out, so the arrow sits on a clean edge.
+        val base = (theme.band and 0x00FFFFFF) or ((fade * maxOf(bandAlpha, 230)).toInt() shl 24)
+        val clear = theme.band and 0x00FFFFFF
+        val left = x - colW / 2f
+        val right = x + colW / 2f
+        // Inside the panel's rounded ends only.
+        canvas.save()
+        rect.set(left, panelTop(c), right, panelBottom(c))
+        fadeClip.reset()
+        fadeClip.addRoundRect(rect, colW / 2f, colW / 2f, Path.Direction.CW)
+        canvas.clipPath(fadeClip)
+        if (c.scroll > 1f) {
+            val y0 = panelTop(c) + px(4f)
+            val y1 = c.top + px(8f)
+            fadePaint.shader = LinearGradient(0f, y0, 0f, y1, base, clear, Shader.TileMode.CLAMP)
+            canvas.drawRect(left, y0, right, y1, fadePaint)
+        }
+        if (c.scroll < c.maxScroll - 1f) {
+            val y0 = c.top + c.viewH - px(8f)
+            val y1 = panelBottom(c) - px(4f)
+            fadePaint.shader = LinearGradient(0f, y0, 0f, y1, clear, base, Shader.TileMode.CLAMP)
+            canvas.drawRect(left, y0, right, y1, fadePaint)
+        }
+        canvas.restore()
         closeLine.color = theme.hintText
         closeLine.strokeWidth = px(2f)
         val a = px(5f)
@@ -582,8 +620,7 @@ class SidebarMenuView(
 
     /** Rounded panel behind one column, with the theme's edge lines. */
     private fun drawPanel(canvas: Canvas, c: Column, x: Float, fade: Float) {
-        val top = c.top - c.hint - pad
-        rect.set(x - colW / 2f, top, x + colW / 2f, panelBottom(c))
+        rect.set(x - colW / 2f, panelTop(c), x + colW / 2f, panelBottom(c))
         val r = colW / 2f
         panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
         canvas.drawRoundRect(rect, r, r, panel)
@@ -649,6 +686,8 @@ class SidebarMenuView(
         private const val CLOSE_GAP_DP = 10f
         private const val CLOSE_DP = 52f
         /** Strip above and below scrolling apps that holds the arrows. */
-        private const val HINT_DP = 16f
+        private const val HINT_DP = 12f
+        /** Margin left above and below a scrolling column's arrow strip. */
+        private const val SCROLL_PAD_DP = 4f
     }
 }
