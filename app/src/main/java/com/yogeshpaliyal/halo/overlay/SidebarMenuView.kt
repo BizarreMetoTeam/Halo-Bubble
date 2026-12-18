@@ -8,11 +8,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.LinearGradient
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
-import android.graphics.Shader
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.HapticFeedbackConstants
@@ -147,6 +143,7 @@ class SidebarMenuView(
         strokeWidth = px(if (theme.edgeGlow) 2f else 1.5f)
     }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.glow }
+    private val glowAlpha = Color.alpha(theme.glow)
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.pill }
     private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.pillText
@@ -166,10 +163,8 @@ class SidebarMenuView(
         strokeWidth = px(2.5f)
     }
     private val rect = RectF()
-    /** Erases along a gradient (DST_OUT): the apps' soft ends in a scrolling column. */
-    private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
-    /** How far the apps fade out at either end of a scrolling column. */
-    private val fadeLen get() = cell * 0.7f
+    /** How far in from an end an app has fully faded in again. */
+    private val fadeLen get() = cell * 0.6f
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -535,39 +530,42 @@ class SidebarMenuView(
             // A scrolling column draws its apps into a layer of their own, kept between the arrows,
             // so they can fade out softly at the ends (see fadeEnds). A short one needs neither, so
             // nothing, the highlight included, is ever cut off.
+            // A scrolling column fades each app out as it nears an end, reaching fully clear just
+            // as it touches the edge, so the clip below never shows a cut. A short one needs no
+            // clip at all, so nothing, the highlight included, is ever trimmed.
             val scrolling = c.maxScroll > 0f
-            val layerLeft = x - colW / 2f - px(14f)
-            val layerRight = x + colW / 2f + px(14f)
-            val saved = if (scrolling) {
-                canvas.saveLayer(layerLeft, c.top - px(2f), layerRight, c.top + c.viewH + px(2f), null)
-            } else {
-                canvas.save()
+            val saved = canvas.save()
+            if (scrolling) {
+                canvas.clipRect(x - colW / 2f - px(14f), c.top, x + colW / 2f + px(14f), c.top + c.viewH)
             }
             c.items.forEachIndexed { row, app ->
                 val y = rowY(c, row)
                 if (y < c.top - cell || y > c.top + c.viewH + cell) return@forEachIndexed
                 val isSel = c.index == selCol && row == selRow && !closeHover
+                val edgeA = if (scrolling) edgeAlpha(c, y) else 1f
+                if (edgeA <= 0f) return@forEachIndexed
                 // Highlight sized to stay within its own row, so the clip never trims it.
                 val size = iconSize * (if (isSel) 1.12f else 1f) * (0.7f + 0.3f * fade)
+                glow.alpha = (glowAlpha * edgeA).toInt()
                 if (c === favColumn && openFolder != null && row == folderRow && !isSel) canvas.drawCircle(x, y, size * 0.66f, glow)
                 if (isSel) {
                     canvas.drawCircle(x, y, minOf(size * 0.68f, cell / 2f), glow)
                     selX = x
                     selY = y
                 }
+                glow.alpha = glowAlpha
                 val half = (size / 2f).toInt()
                 app.icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
-                app.icon.alpha = (fade * if (app.available) 255 else 100).toInt()
+                app.icon.alpha = (fade * edgeA * if (app.available) 255 else 100).toInt()
                 app.icon.draw(canvas)
                 val dot = app.key in badged || app.children.any { it.key in badged }
-                if (dot && fade > 0.5f) {
+                if (dot && fade > 0.5f && edgeA > 0.5f) {
                     val bx = x + size * 0.36f
                     val by = y - size * 0.36f
                     canvas.drawCircle(bx, by, size * 0.15f, badgeRim)
                     canvas.drawCircle(bx, by, size * 0.11f, badgePaint)
                 }
             }
-            if (scrolling) fadeEnds(canvas, c, layerLeft, layerRight)
             canvas.restoreToCount(saved)
             if (c.hasClose) {
                 val y = closeY(c)
@@ -590,33 +588,25 @@ class SidebarMenuView(
     }
 
     /**
-     * Fades the apps out towards the ends of a scrolling column, by erasing them along a gradient
-     * in their own layer: they melt into the panel instead of meeting a hard edge. The fade grows
-     * with how far there is to scroll, so it never pops in.
+     * How visible an app centred at [y] is in a scrolling column: clear when its icon touches an
+     * end with more apps beyond it, fully there a fade's length in. Only an end that can still
+     * scroll fades, and only as far as it can, so nothing changes at rest at the top or bottom.
      */
-    private fun fadeEnds(canvas: Canvas, c: Column, left: Float, right: Float) {
-        // A couple of pixels past the layer's edge too, so no sliver of an app survives the
-        // edge's rounding; the first stretch is erased fully, then it eases out.
-        val edge = px(2f)
-        val topLen = minOf(c.scroll, fadeLen)
-        if (topLen > 0.5f) {
-            val y0 = c.top - edge
-            val y1 = c.top + topLen
-            eraser.shader = LinearGradient(0f, y0, 0f, y1, fadeColors, fadeStops, Shader.TileMode.CLAMP)
-            canvas.drawRect(left, y0, right, y1, eraser)
-        }
-        val bottomLen = minOf(c.maxScroll - c.scroll, fadeLen)
-        if (bottomLen > 0.5f) {
-            val y0 = c.top + c.viewH + edge
-            val y1 = c.top + c.viewH - bottomLen
-            eraser.shader = LinearGradient(0f, y0, 0f, y1, fadeColors, fadeStops, Shader.TileMode.CLAMP)
-            canvas.drawRect(left, y1, right, y0, eraser)
-        }
+    private fun edgeAlpha(c: Column, y: Float): Float {
+        val half = iconSize / 2f
+        val fromTop = ((y - half - c.top) / fadeLen).coerceIn(0f, 1f)
+        val fromBottom = ((c.top + c.viewH - (y + half)) / fadeLen).coerceIn(0f, 1f)
+        // Full strength by the time any icon could cross the edge (the gap around an icon).
+        val ramp = (cell - iconSize) / 2f + 1f
+        val topWeight = (c.scroll / ramp).coerceIn(0f, 1f)
+        val bottomWeight = ((c.maxScroll - c.scroll) / ramp).coerceIn(0f, 1f)
+        val top = 1f - topWeight * (1f - ease(fromTop))
+        val bottom = 1f - bottomWeight * (1f - ease(fromBottom))
+        return minOf(top, bottom)
     }
 
-    /** Fully erased, then easing to untouched: a soft, rounded-looking fade. */
-    private val fadeColors = intArrayOf(Color.BLACK, Color.BLACK, 0x88000000.toInt(), 0x22000000, Color.TRANSPARENT)
-    private val fadeStops = floatArrayOf(0f, 0.18f, 0.5f, 0.8f, 1f)
+    /** Smoothstep: starts and ends gently. */
+    private fun ease(t: Float) = t * t * (3f - 2f * t)
 
     /** Small arrows at a scrolling column's ends, fading in as there is more to scroll. */
     private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
