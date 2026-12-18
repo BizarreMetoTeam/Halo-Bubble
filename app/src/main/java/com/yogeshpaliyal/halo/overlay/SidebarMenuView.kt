@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
@@ -27,6 +28,7 @@ import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.Prefs
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * The "Sidebar" menu style: apps in tall panels along the bubble's edge, like an edge panel,
@@ -164,9 +166,11 @@ class SidebarMenuView(
     private val closeLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
         strokeWidth = px(2.5f)
     }
     private val rect = RectF()
+    private val strokePath = Path()
     /** How long the fade at a scrolling column's ends is (the arrow strip, then about half a row). */
     private val fadeLen get() = cell * 0.6f
 
@@ -317,6 +321,7 @@ class SidebarMenuView(
     /** Tap mode: the column a finger is dragging up or down, its start, and a fling after. */
     private var dragColumn: Column? = null
     private var dragging = false
+    private var dragStartX = 0f
     private var dragStartY = 0f
     private var dragStartScroll = 0f
     private var velocity: VelocityTracker? = null
@@ -369,67 +374,72 @@ class SidebarMenuView(
         folderProgress = 1f
     }
 
+    /** Tap mode: the finger moved past the touch slop, so this touch is a swipe, not a tap. */
+    private var movedAway = false
+
+    /**
+     * Tap mode. A press lights up the app under it; lifting without having moved opens it. Any
+     * swipe drops the highlight: in a scrolling column it scrolls, elsewhere it does nothing. No
+     * buzzing while the finger travels.
+     */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val pick = onPick ?: return false
         getLocationOnScreen(screenLoc)
         val lx = event.rawX - screenLoc[0]
         val ly = event.rawY - screenLoc[1]
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            scroller.forceFinished(true)
-            flingColumn = null
-            layoutColumns()
-            dragColumn = columns.firstOrNull {
-                it.maxScroll > 0f && abs(lx - columnX(it.index)) < colW / 2f &&
-                    ly >= it.top && ly <= it.top + it.viewH
-            }
-            dragging = false
-            dragStartY = ly
-            dragStartScroll = dragColumn?.scroll ?: 0f
-            velocity?.recycle()
-            velocity = VelocityTracker.obtain()
-        }
-        velocity?.addMovement(event)
-        val dc = dragColumn
-        if (dc != null && event.actionMasked == MotionEvent.ACTION_MOVE) {
-            if (!dragging && abs(ly - dragStartY) > touchSlop) {
-                dragging = true
-                selCol = -1
-                selRow = -1
-                selectedApp = null
-                closeHover = false
-            }
-            if (dragging) {
-                dc.scroll = (dragStartScroll - (ly - dragStartY)).coerceIn(0f, dc.maxScroll)
-                invalidate()
-                return true
-            }
-        }
-        if (dragging && (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)) {
-            // Let go of a scroll: keep it going for a moment, and pick nothing.
-            val vt = velocity
-            if (vt != null && dc != null && event.actionMasked == MotionEvent.ACTION_UP) {
-                vt.computeCurrentVelocity(1000)
-                flingColumn = dc
-                scroller.fling(0, dc.scroll.toInt(), 0, -vt.yVelocity.toInt(), 0, 0, 0, dc.maxScroll.toInt())
-                postInvalidateOnAnimation()
-            }
-            dragging = false
-            dragColumn = null
-            velocity?.recycle()
-            velocity = null
-            return true
-        }
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
-                if (updateFinger(event.rawX, event.rawY) && Prefs.haptics(context)) {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            MotionEvent.ACTION_DOWN -> {
+                scroller.forceFinished(true)
+                flingColumn = null
+                layoutColumns()
+                dragColumn = columns.firstOrNull {
+                    it.maxScroll > 0f && abs(lx - columnX(it.index)) < colW / 2f &&
+                        ly >= it.top && ly <= it.top + it.viewH
                 }
+                dragging = false
+                movedAway = false
+                dragStartX = lx
+                dragStartY = ly
+                dragStartScroll = dragColumn?.scroll ?: 0f
+                velocity?.recycle()
+                velocity = VelocityTracker.obtain().also { it.addMovement(event) }
+                // Light up what's under the finger (no tick: nothing is chosen yet).
+                updateFinger(event.rawX, event.rawY)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                velocity?.addMovement(event)
+                if (!movedAway && hypot(lx - dragStartX, ly - dragStartY) > touchSlop) {
+                    movedAway = true
+                    clearHighlight()
+                    dragging = dragColumn != null
+                }
+                val dc = dragColumn
+                if (dragging && dc != null) {
+                    dc.scroll = (dragStartScroll - (ly - dragStartY)).coerceIn(0f, dc.maxScroll)
+                    invalidate()
+                }
+            }
             MotionEvent.ACTION_UP -> {
+                velocity?.addMovement(event)
+                val dc = dragColumn
+                val vt = velocity
+                if (dragging && dc != null && vt != null) {
+                    // Let go of a scroll: keep it going for a moment, and pick nothing.
+                    vt.computeCurrentVelocity(1000)
+                    flingColumn = dc
+                    scroller.fling(0, dc.scroll.toInt(), 0, -vt.yVelocity.toInt(), 0, 0, 0, dc.maxScroll.toInt())
+                    postInvalidateOnAnimation()
+                }
                 velocity?.recycle()
                 velocity = null
                 dragColumn = null
-                updateFinger(event.rawX, event.rawY)
+                val wasSwipe = movedAway
+                dragging = false
+                movedAway = false
+                // A swipe that started off the panels closes the sidebar, like a tap there would.
+                if (wasSwipe && dc != null) return true
+                if (wasSwipe && selColAtDown >= 0) return true
                 if (closeHover) {
                     closeHover = false
                     val cb = onCloseFloating
@@ -441,13 +451,18 @@ class SidebarMenuView(
                 val sel = selectedApp
                 if (sel != null && sel.isFolder) {
                     // Tapping a folder opens it; the next tap picks one of its apps.
+                    if (Prefs.haptics(context)) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     openFolderAt(selRow)
+                    clearHighlight()
                     return true
                 }
+                if (sel != null && Prefs.haptics(context)) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 onPick = null
                 pick(sel)
             }
             MotionEvent.ACTION_CANCEL -> {
+                velocity?.recycle()
+                velocity = null
                 closeHover = false
                 onCloseFloating = null
                 onPick = null
@@ -455,6 +470,19 @@ class SidebarMenuView(
             }
         }
         return true
+    }
+
+    /** Column the current touch went down on (-1 off the panels), to tell swipes on them apart. */
+    private val selColAtDown: Int
+        get() = columns.firstOrNull { abs(dragStartX - columnX(it.index)) < colW / 2f }?.index ?: -1
+
+    private fun clearHighlight() {
+        removeCallbacks(openFolderLater)
+        selCol = -1
+        selRow = -1
+        selectedApp = null
+        closeHover = false
+        invalidate()
     }
 
     // --- animation ----------------------------------------------------------------------------
@@ -663,15 +691,22 @@ class SidebarMenuView(
         if (upAmount > 0f) {
             closeLine.alpha = (fade * 170 * upAmount).toInt()
             val y = c.top - c.hint / 2f
-            canvas.drawLine(x - a, y + a / 2f, x, y - a / 2f, closeLine)
-            canvas.drawLine(x, y - a / 2f, x + a, y + a / 2f, closeLine)
+            // One stroke, so the two arms don't double up where they meet.
+            strokePath.reset()
+            strokePath.moveTo(x - a, y + a / 2f)
+            strokePath.lineTo(x, y - a / 2f)
+            strokePath.lineTo(x + a, y + a / 2f)
+            canvas.drawPath(strokePath, closeLine)
         }
         val downAmount = ((c.maxScroll - c.scroll) / fadeLen).coerceIn(0f, 1f)
         if (downAmount > 0f) {
             closeLine.alpha = (fade * 170 * downAmount).toInt()
             val y = c.top + c.viewH + c.hint / 2f
-            canvas.drawLine(x - a, y - a / 2f, x, y + a / 2f, closeLine)
-            canvas.drawLine(x, y + a / 2f, x + a, y - a / 2f, closeLine)
+            strokePath.reset()
+            strokePath.moveTo(x - a, y - a / 2f)
+            strokePath.lineTo(x, y + a / 2f)
+            strokePath.lineTo(x + a, y - a / 2f)
+            canvas.drawPath(strokePath, closeLine)
         }
         closeLine.strokeWidth = px(2.5f)
     }
@@ -710,8 +745,13 @@ class SidebarMenuView(
         closeLine.strokeWidth = px(2f)
         closeLine.alpha = (f * 255).toInt()
         val a = r * 0.3f
-        canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
-        canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
+        // Both bars in one path: drawn as one shape, so the middle isn't darker.
+        strokePath.reset()
+        strokePath.moveTo(x - a, y - a)
+        strokePath.lineTo(x + a, y + a)
+        strokePath.moveTo(x + a, y - a)
+        strokePath.lineTo(x - a, y + a)
+        canvas.drawPath(strokePath, closeLine)
         closeLine.strokeWidth = px(2.5f)
     }
 

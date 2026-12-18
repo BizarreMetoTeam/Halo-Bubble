@@ -1,5 +1,6 @@
-Halo Bubble 1.2.5
+Halo Bubble 1.2.6
 
-- Sidebar: the scroll arrows now sit on clean panel. The area under each arrow is fully clear, and the apps fade in just past it.
+- Sidebar: swiping through the apps is clean now. Nothing lights up or buzzes as the finger travels; an app lights up only while you press it, and opens when you lift without moving.
+- Sidebar and dial: the scroll arrows and the close cross are drawn as single strokes, so there's no darker spot where their lines meet.
 
-Installs over 1.2.4. Signed with the key committed in this repository.
+Installs over 1.2.5. Signed with the key committed in this repository.

@@ -605,6 +605,7 @@ class RadialMenuView(
     private var closeHover = false
     override val onCloseButton: Boolean get() = closeHover
     override var onCloseFloating: (() -> Unit)? = null
+    private val crossPath = android.graphics.Path()
     private val closeLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -666,8 +667,13 @@ class RadialMenuView(
         closeLine.alpha = (f * 255).toInt()
         closeLine.strokeWidth = px(2f)
         val a = br * 0.32f
-        canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
-        canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
+        // Both bars in one path: drawn as one shape, so the middle isn't darker.
+        crossPath.reset()
+        crossPath.moveTo(x - a, y - a)
+        crossPath.lineTo(x + a, y + a)
+        crossPath.moveTo(x + a, y - a)
+        crossPath.lineTo(x - a, y + a)
+        canvas.drawPath(crossPath, closeLine)
         if (closeHover) {
             val text = if (active) {
                 resources.getQuantityString(R.plurals.floating_close_n, floatingOpen, floatingOpen)
