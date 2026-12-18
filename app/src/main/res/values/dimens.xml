@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked-for height of an app's floating window; the system caps it to fit the screen. -->
+    <dimen name="floating_window_height">600dp</dimen>
+</resources>

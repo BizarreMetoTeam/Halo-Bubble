@@ -580,7 +580,9 @@ class HaloService : Service() {
 
     /** Opens an app and counts the switch (it unlocks accessories; stays on the phone). */
     private fun launch(app: AppEntry, kind: Stats.Kind) {
-        if (repo.launch(app)) {
+        // Floating windows on: open the app in a system bubble; anything that can't float opens as usual.
+        val opened = (FloatingWindows.canOpen(this, app) && FloatingWindows.open(this, app)) || repo.launch(app)
+        if (opened) {
             Prefs.addSwitch(this)
             // Local tally for the Recap; quick actions aren't app switches.
             if (app.isApp) Stats.record(this, app.key, kind)

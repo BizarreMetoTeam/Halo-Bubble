@@ -55,6 +55,22 @@ All three are the same app, signed with the same key.
 2. Optionally allow **Usage access** so the outer ring can show your recent apps.
 3. Pick up to six favourites and turn on **Floating bubble**. Done.
 
+## Floating windows (this fork)
+
+Turn on **Floating windows** in Halo's settings and the apps you pick on the dial open in a real
+Android bubble, the same floating window the Pixel Launcher's **Bubble** option makes on Android 17.
+It also works on other phones with Android 11 or later.
+
+Android only lets the default launcher ask for an app bubble directly, so Halo uses the public
+conversation-bubble API instead: it posts a silent bubble for the app, the bubble opens a small Halo
+screen, and that screen starts the app inside the same floating window.
+
+- The first time, allow bubbles for Halo: **Settings > Notifications > Bubbles > Halo > All conversations
+  can bubble** (the switch in Halo takes you there).
+- Apps whose main screen always starts its own task (`singleTask` / `singleInstance`) can't live in a
+  bubble, so those still open full screen.
+- Work-profile apps, shortcuts and quick actions open as usual.
+
 ## What you can do with it
 
 **Switch apps in one move**

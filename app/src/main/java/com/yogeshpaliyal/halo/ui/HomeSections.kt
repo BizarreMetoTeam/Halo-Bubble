@@ -146,3 +146,39 @@ fun HomeFooter(version: String, onReplayTutorial: () -> Unit) {
 
 const val SOURCE_URL = "https://github.com/yogeshpaliyal/Halo"
 const val COMMUNITY_URL = "https://github.com/yogeshpaliyal/Halo/discussions"
+
+/** Open apps in a floating window (a system bubble), and the one permission that needs. */
+@Composable
+fun FloatingWindowsCard(
+    enabled: Boolean,
+    supported: Boolean,
+    allowed: Boolean,
+    onEnabled: (Boolean) -> Unit,
+    onOpenBubbleSettings: () -> Unit,
+) {
+    SettingsGroup(stringResource(R.string.floating_group)) {
+        if (!supported) {
+            SettingRow(
+                SettingIcons.Floating,
+                stringResource(R.string.floating_switch),
+                stringResource(R.string.floating_unsupported),
+            )
+        } else {
+            SwitchRow(
+                SettingIcons.Floating,
+                stringResource(R.string.floating_switch),
+                stringResource(R.string.floating_switch_body),
+                enabled,
+                onEnabled,
+            )
+            if (enabled) {
+                ActionRow(
+                    SettingIcons.Dots,
+                    stringResource(R.string.floating_allow),
+                    if (allowed) stringResource(R.string.floating_allowed_body) else stringResource(R.string.floating_allow_body),
+                    onClick = onOpenBubbleSettings,
+                )
+            }
+        }
+    }
+}

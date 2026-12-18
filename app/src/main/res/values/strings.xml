@@ -390,4 +390,19 @@
     <string name="shortcut_open_failed">Couldn\'t open this shortcut</string>
     <string name="tag_link">Link</string>
     <string name="tag_shortcut">Shortcut</string>
+
+    <!-- Floating windows: apps opened from the dial in a system bubble. -->
+    <string name="floating_title">Floating windows</string>
+    <string name="floating_group">Android bubbles</string>
+    <string name="floating_switch">Open apps in floating windows</string>
+    <string name="floating_switch_body">Apps you pick on the dial open in a bubble over the current app, like the launcher\'s Bubble option. Some apps can only open full screen.</string>
+    <string name="floating_allow">Allow bubbles for Halo</string>
+    <string name="floating_allow_body">In Settings, choose \"All conversations can bubble\". Floating windows don\'t work until you do.</string>
+    <string name="floating_allowed_body">Bubbles are allowed. Change it in Halo\'s bubble settings.</string>
+    <string name="floating_unsupported">Needs Android 11 or later.</string>
+    <string name="floating_channel">Floating windows</string>
+    <string name="floating_channel_body">Holds the apps you open in a bubble. Keep it on for floating windows to work.</string>
+    <string name="floating_message">%1$s in a floating window</string>
+    <string name="floating_you">You</string>
+    <string name="floating_failed">Couldn\'t open this app in a floating window</string>
 </resources>

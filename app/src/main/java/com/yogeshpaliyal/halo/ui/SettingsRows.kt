@@ -89,6 +89,8 @@ object SettingIcons {
     val BothEdges by lazy { icon("both_edges", "M3 3v18M21 3v18" + circle(8f, 9f, 2.5f) + circle(16f, 15f, 2.5f)) }
     val Tablet by lazy { icon("tablet", "M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM10.5 18h3") }
     val Fullscreen by lazy { icon("fullscreen", "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }
+    /** A small window floating over a bigger one. */
+    val Floating by lazy { icon("floating", "M3 5h12v9H3zM11 11h10v9H11zM11 14h10") }
     val Apps by lazy { icon("apps", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z") }
     val Dots by lazy { icon("dots", "M6 16v-5a6 6 0 0 1 9-5.2M18 11v5l2 2H4l2-2M10 21h4" + circle(18.5f, 5.5f, 2.5f)) }
     val Sparkle by lazy { icon("sparkle", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z") }

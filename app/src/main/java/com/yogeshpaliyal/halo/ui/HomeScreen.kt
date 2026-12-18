@@ -69,6 +69,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import com.yogeshpaliyal.halo.overlay.NotificationBadges
+import com.yogeshpaliyal.halo.overlay.FloatingWindows
 import com.yogeshpaliyal.halo.overlay.HaloService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -234,6 +235,12 @@ fun HomeScreen() {
     var hideInApps by remember { mutableStateOf(Prefs.hideInApps(context)) }
     var showHideAppsPicker by remember { mutableStateOf(false) }
     var dots by remember { mutableStateOf(Prefs.notificationDots(context)) }
+    var floating by remember { mutableStateOf(Prefs.floatingWindows(context)) }
+    val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
+    val openBubbleSettings = {
+        runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
+        Unit
+    }
     val dotsAccess = remember(resumeTick) { NotificationBadges.hasAccess(context) }
 
     val steps = buildList {
@@ -435,6 +442,22 @@ fun HomeScreen() {
                     volumeOnTop = volumeOnTop,
                     onVolumeOnTop = { volumeOnTop = it; Prefs.setVolumeOnTop(context, it) },
                 )
+                }
+            }
+            item {
+                Section(stringResource(R.string.floating_title)) {
+                    FloatingWindowsCard(
+                        enabled = floating,
+                        supported = FloatingWindows.supported,
+                        allowed = floatingAllowed,
+                        onEnabled = { on ->
+                            floating = on
+                            Prefs.setFloatingWindows(context, on)
+                            // Turned on but bubbles are off for Halo: go straight to that setting.
+                            if (on && !floatingAllowed) openBubbleSettings()
+                        },
+                        onOpenBubbleSettings = openBubbleSettings,
+                    )
                 }
             }
             item { Section(stringResource(R.string.bubble)) { bubbleCard(BubbleSection.BASICS) } }
