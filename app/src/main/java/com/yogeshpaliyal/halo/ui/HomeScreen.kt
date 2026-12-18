@@ -237,6 +237,7 @@ fun HomeScreen() {
     var dots by remember { mutableStateOf(Prefs.notificationDots(context)) }
     var floating by remember { mutableStateOf(Prefs.floatingWindows(context)) }
     var menuStyle by remember { mutableStateOf(Prefs.menuStyle(context)) }
+    var trigger by remember { mutableStateOf(Prefs.trigger(context)) }
     val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
     val openBubbleSettings = {
         runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
@@ -444,6 +445,8 @@ fun HomeScreen() {
                     onVolumeOnTop = { volumeOnTop = it; Prefs.setVolumeOnTop(context, it) },
                     menuStyle = menuStyle,
                     onMenuStyle = { menuStyle = it; Prefs.setMenuStyle(context, it) },
+                    trigger = trigger,
+                    onTrigger = { trigger = it; Prefs.setTrigger(context, it) },
                 )
                 }
             }

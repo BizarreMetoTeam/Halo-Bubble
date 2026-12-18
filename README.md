@@ -78,6 +78,13 @@ intent, and the system starts the app inside the floating window, as it does for
 favourites next to the bubble, recent apps beyond them. Hold, slide, let go works the same, and so do
 folders. The sidebar has no brightness/volume sliders or snooze button; switch back to **Dial** for those.
 
+### Edge handle
+
+**Gestures > Hold > Open the menu from > Edge handle** replaces the bubble with a thin line on the screen
+edge, like the OnePlus smart sidebar. Swipe it inwards and the sidebar slides in: keep sliding onto an
+app and let go, or let go anywhere and tap an app. Tap the line to open the sidebar too, and slide along
+it to move it up or down. It uses the bubble's side setting.
+
 ## What you can do with it
 
 **Switch apps in one move**

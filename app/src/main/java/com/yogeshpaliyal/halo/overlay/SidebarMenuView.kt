@@ -62,14 +62,21 @@ class SidebarMenuView(
     }
 
     /** One vertical panel of icons; [top] is its first cell's top, in view coordinates. */
-    private class Column(val items: List<AppEntry>, val index: Int, var top: Float = 0f, val extraCell: Boolean = false) {
+    private class Column(val items: List<AppEntry>, val index: Int, var top: Float = 0f, var extraCell: Boolean = false) {
         val cells: Int get() = items.size + if (extraCell) 1 else 0
     }
 
+    // With no favourites the recents take the column next to the edge. A close button with no
+    // apps at all still gets a (tiny) column of its own.
     private val favColumn: Column? =
-        if (favorites.isNotEmpty() || showCloseFloating) Column(favorites, 0, extraCell = showCloseFloating) else null
+        if (favorites.isNotEmpty() || (recents.isEmpty() && showCloseFloating)) Column(favorites, 0) else null
     private val recentColumn: Column? =
         recents.takeIf { it.isNotEmpty() }?.let { Column(it, if (favColumn == null) 0 else 1) }
+
+    init {
+        // The close button sits at the foot of the column next to the edge, whichever that is.
+        if (showCloseFloating) (favColumn ?: recentColumn)?.extraCell = true
+    }
 
     /** The folder whose apps replace the recents column right now, and its favourites row. */
     private var openFolder: AppEntry? = null
@@ -384,7 +391,7 @@ class SidebarMenuView(
                 val y = rowY(c, row)
                 val isSel = c.index == selCol && row == selRow && !closeHover
                 val size = iconSize * (if (isSel) 1.2f else 1f) * (0.7f + 0.3f * fade)
-                if (c === favColumn && row == folderRow && !isSel) canvas.drawCircle(x, y, size * 0.66f, glow)
+                if (c === favColumn && openFolder != null && row == folderRow && !isSel) canvas.drawCircle(x, y, size * 0.66f, glow)
                 if (isSel) {
                     canvas.drawCircle(x, y, size * 0.72f, glow)
                     selX = x

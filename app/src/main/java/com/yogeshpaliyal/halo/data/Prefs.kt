@@ -58,6 +58,8 @@ object Prefs {
     const val KEY_SNOOZED_UNTIL = "snoozed_until"
     const val KEY_FLOATING_WINDOWS = "floating_windows"
     const val KEY_MENU_STYLE = "menu_style"
+    const val KEY_TRIGGER = "trigger"
+    private const val KEY_HANDLE_Y = "handle_y"
 
     private fun sp(context: Context): SharedPreferences =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -266,6 +268,19 @@ object Prefs {
 
     fun setMenuStyle(context: Context, style: MenuStyle) =
         sp(context).edit { putString(KEY_MENU_STYLE, style.name) }
+
+    /** Bubble or edge handle. */
+    fun trigger(context: Context): TriggerStyle =
+        sp(context).getString(KEY_TRIGGER, null)
+            ?.let { runCatching { TriggerStyle.valueOf(it) }.getOrNull() }
+            ?: TriggerStyle.BUBBLE
+
+    fun setTrigger(context: Context, style: TriggerStyle) =
+        sp(context).edit { putString(KEY_TRIGGER, style.name) }
+
+    /** Top of the edge handle's window, in px. */
+    fun handleY(context: Context, default: Int): Int = sp(context).getInt(KEY_HANDLE_Y, default)
+    fun setHandleY(context: Context, y: Int) = sp(context).edit { putInt(KEY_HANDLE_Y, y) }
 
     /** Show dots for apps with notifications. Off by default: it needs Notification access. */
     fun notificationDots(context: Context): Boolean = sp(context).getBoolean(KEY_NOTIFICATION_DOTS, false)

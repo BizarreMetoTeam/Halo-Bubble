@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.yogeshpaliyal.halo.data.MenuStyle
+import com.yogeshpaliyal.halo.data.TriggerStyle
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
@@ -652,6 +653,8 @@ fun GesturesCard(
     onVolumeOnTop: (Boolean) -> Unit,
     menuStyle: MenuStyle,
     onMenuStyle: (MenuStyle) -> Unit,
+    trigger: TriggerStyle,
+    onTrigger: (TriggerStyle) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -706,15 +709,33 @@ fun GesturesCard(
 
         SettingsGroup(stringResource(R.string.group_hold)) {
             ChoiceRow(
-                icon = if (menuStyle == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial,
-                title = stringResource(R.string.menu_style),
-                value = menuStyle,
-                options = MenuStyle.entries,
+                icon = if (trigger == TriggerStyle.HANDLE) SettingIcons.Edge else SettingIcons.Hold,
+                title = stringResource(R.string.trigger),
+                value = trigger,
+                options = TriggerStyle.entries,
                 label = { res.getString(it.labelRes) },
                 detail = { res.getString(it.detailRes) },
-                optionIcon = { if (it == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial },
-                onSelect = onMenuStyle,
+                optionIcon = { if (it == TriggerStyle.HANDLE) SettingIcons.Edge else SettingIcons.Hold },
+                onSelect = onTrigger,
             )
+            if (trigger == TriggerStyle.HANDLE) {
+                SettingRow(
+                    SettingIcons.Sidebar,
+                    stringResource(R.string.menu_style),
+                    stringResource(R.string.menu_style_handle_detail),
+                )
+            } else {
+                ChoiceRow(
+                    icon = if (menuStyle == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial,
+                    title = stringResource(R.string.menu_style),
+                    value = menuStyle,
+                    options = MenuStyle.entries,
+                    label = { res.getString(it.labelRes) },
+                    detail = { res.getString(it.detailRes) },
+                    optionIcon = { if (it == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial },
+                    onSelect = onMenuStyle,
+                )
+            }
             ChoiceRow(
                 icon = SettingIcons.Timer,
                 title = stringResource(R.string.hold_delay),
@@ -735,7 +756,7 @@ fun GesturesCard(
         }
 
         // The sidebar has no sliders.
-        if (menuStyle == MenuStyle.DIAL) SettingsGroup(stringResource(R.string.group_dial_sliders)) {
+        if (menuStyle == MenuStyle.DIAL && trigger == TriggerStyle.BUBBLE) SettingsGroup(stringResource(R.string.group_dial_sliders)) {
             SwitchRow(
                 SettingIcons.Brightness,
                 stringResource(R.string.brightness_slider),

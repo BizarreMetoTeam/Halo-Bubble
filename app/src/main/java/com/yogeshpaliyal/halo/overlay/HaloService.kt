@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.MenuStyle
+import com.yogeshpaliyal.halo.data.TriggerStyle
 import com.yogeshpaliyal.halo.data.AppRepository
 import com.yogeshpaliyal.halo.data.Folders
 import com.yogeshpaliyal.halo.data.Permissions
@@ -56,6 +57,10 @@ class HaloService : Service() {
     private var menu: MenuOverlay? = null
     /** The bubble whose dial is open. */
     private var menuOwner: Dock? = null
+    /** The edge handle, used instead of the bubble when the trigger setting says so. */
+    private var handle: EdgeHandle? = null
+    /** The open menu came from the edge handle (it has no [menuOwner]). */
+    private var menuFromHandle = false
 
     /** Bubble width and height in px, from the size setting (shared by both bubbles). */
     private var bubbleSize = 0
@@ -107,6 +112,11 @@ class HaloService : Service() {
         super.onConfigurationChanged(newConfig)
         // New wallpaper colours (Material You), language or dark mode.
         docks.forEach { it.view?.refreshStyle() }
+        // Rotation or fold/unfold: put the handle back on its edge of the new screen.
+        handle?.let {
+            removeMenu(animate = false)
+            it.readd()
+        }
         // Rotation or fold/unfold: re-dock to the same side of the new screen size.
         if (docks.isNotEmpty()) {
             val homes = docks.map { dock -> (dock.restY ?: dock.params.y).also { dock.restY = null } }
@@ -127,6 +137,8 @@ class HaloService : Service() {
         removeMenu(animate = false)
         docks.forEach { it.remove() }
         docks.clear()
+        handle?.remove()
+        handle = null
         _running.value = false
         HaloTileService.requestUpdate(this)
         super.onDestroy()
@@ -146,7 +158,18 @@ class HaloService : Service() {
             Prefs.KEY_BUBBLE_OPACITY -> docks.forEach { it.view?.refreshOpacity() }
             Prefs.KEY_BUBBLE_SIZE -> resizeBubble()
             Prefs.KEY_TUCK_BUBBLE -> applyTuckSetting()
-            Prefs.KEY_BUBBLE_RIGHT -> applySideSetting()
+            Prefs.KEY_BUBBLE_RIGHT -> {
+                applySideSetting()
+                handle?.readd()
+            }
+            Prefs.KEY_TRIGGER -> {
+                // Swap the bubble for the handle (or back): rebuild the windows.
+                if (docks.isNotEmpty() || handle != null) {
+                    removeWindows()
+                    addWindows()
+                    applyVisibility()
+                }
+            }
             Prefs.KEY_BUBBLE_PALETTE, Prefs.KEY_BUBBLE_CHARACTER, Prefs.KEY_BUBBLE_ANIMATIONS,
             Prefs.KEY_BUBBLE_REACTIONS, Prefs.KEY_AVATAR_VERSION, Prefs.KEY_BUBBLE_ACCESSORY ->
                 docks.forEach { it.view?.refreshStyle() }
@@ -300,18 +323,22 @@ class HaloService : Service() {
 
     /** Puts the bubble and the full-screen detector on screen, if they aren't already. */
     private fun addWindows() {
-        if (docks.isNotEmpty()) return
+        if (docks.isNotEmpty() || handle != null) return
         hiddenNow = false
         bubbleSize = sizePx()
-        docks += Dock(second = false).also { it.add() }
-        updateSecondBubble()
+        if (Prefs.trigger(this) == TriggerStyle.HANDLE) {
+            handle = EdgeHandle().also { it.add() }
+        } else {
+            docks += Dock(second = false).also { it.add() }
+            updateSecondBubble()
+        }
         if (detector == null) addFullscreenDetector()
         updateBubbleBadge()
     }
 
     /** Takes the bubble and its helper windows off the screen entirely while snoozed. */
     private fun removeWindows() {
-        if (docks.isEmpty() && detector == null) return
+        if (docks.isEmpty() && handle == null && detector == null) return
         // The dial is usually already closing; let that animation finish on its own.
         if (menu != null) removeMenu()
         main.removeCallbacks(applyRunnable)
@@ -319,6 +346,8 @@ class HaloService : Service() {
         detector = null
         docks.forEach { it.remove() }
         docks.clear()
+        handle?.remove()
+        handle = null
         fullscreen = false
         hiddenNow = false
     }
@@ -331,9 +360,10 @@ class HaloService : Service() {
         val hide = (fullscreen && Prefs.hideInFullscreen(this)) || inHiddenApp
         if (hide == hiddenNow) return
         hiddenNow = hide
-        if (docks.isEmpty()) return
+        if (docks.isEmpty() && handle == null) return
         if (hide) removeMenu()
         docks.forEach { it.setHidden(hide) }
+        handle?.setHidden(hide)
     }
 
     // --- windows --------------------------------------------------------------------------
@@ -406,6 +436,39 @@ class HaloService : Service() {
         } else {
             buildDial(owner, favorites, recents, floatingOn, floatingOpen)
         }
+        addMenuWindow(view, tapMode, owner)
+    }
+
+    /** The edge handle's sidebar, sliding in next to the handle. */
+    private fun showHandleMenu(h: EdgeHandle, tapMode: Boolean) {
+        removeMenu(animate = false)
+        val favorites = repo.favorites().filter { !it.isFolder || it.children.isNotEmpty() }
+        val recents = if (Prefs.showRecents(this)) {
+            repo.recents(Prefs.recentCount(this), excludeKeys = favorites.mapTo(HashSet()) { it.key }, forRing = true)
+        } else {
+            emptyList()
+        }
+        val floatingOn = Prefs.floatingWindows(this) && FloatingWindows.supported
+        val (top, bottom) = safeInsets()
+        val view = SidebarMenuView(
+            context = this,
+            anchorScreenY = h.centerY(),
+            onRightEdge = h.onRight,
+            edgeGap = HANDLE_GAP_DP * resources.displayMetrics.density,
+            favorites = favorites,
+            recents = recents,
+            badged = if (Prefs.notificationDots(this)) NotificationBadges.keys else emptySet(),
+            topInset = top,
+            bottomInset = bottom,
+            showCloseFloating = floatingOn,
+            floatingOpen = if (floatingOn) FloatingWindows.openCount(this) else 0,
+        )
+        addMenuWindow(view, tapMode, owner = null)
+        menuFromHandle = true
+    }
+
+    /** Puts a built menu on screen, full size, above everything. */
+    private fun addMenuWindow(view: MenuOverlay, tapMode: Boolean, owner: Dock?) {
         // Exact display size instead of MATCH_PARENT: an overlay sized MATCH_PARENT stops at the
         // navigation bar, which left an undimmed strip at the bottom.
         val full = screenSize()
@@ -550,6 +613,7 @@ class HaloService : Service() {
         val owner = menuOwner
         menu = null
         menuOwner = null
+        menuFromHandle = false
         if (!animate) {
             closingMenus.forEach { runCatching { wm.removeView(it) } }
             closingMenus.clear()
@@ -921,6 +985,113 @@ class HaloService : Service() {
         }
     }
 
+    // --- edge handle ----------------------------------------------------------------------
+
+    /**
+     * The thin line at the screen edge that replaces the bubble with the "Edge handle" trigger.
+     * Swiping it inwards slides the sidebar in (see [HandleView]).
+     */
+    private inner class EdgeHandle : HandleView.Listener {
+        private val ctx: Context get() = this@HaloService
+        var view: HandleView? = null
+        lateinit var params: WindowManager.LayoutParams
+        var onRight = true
+
+        private fun px(dp: Float) = (dp * resources.displayMetrics.density).toInt()
+
+        fun centerY(): Float = params.y + params.height / 2f
+
+        fun add() {
+            val screen = screenSize()
+            onRight = Prefs.bubbleOnRight(ctx)
+            val w = px(HandleView.TOUCH_WIDTH_DP)
+            val h = px(HandleView.TOUCH_HEIGHT_DP)
+            params = overlayParams(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            params.x = if (onRight) screen.x - w else 0
+            params.y = clampY(Prefs.handleY(ctx, (screen.y * 0.4f).toInt()))
+            if (hiddenNow) params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            val v = HandleView(ctx, onRight, this)
+            if (hiddenNow) v.alpha = 0f
+            view = v
+            wm.addView(v, params)
+        }
+
+        fun remove() {
+            view?.let { runCatching { wm.removeView(it) } }
+            view = null
+        }
+
+        /** New side or screen size: take it off and put it back where it belongs. */
+        fun readd() {
+            remove()
+            add()
+        }
+
+        fun setHidden(hide: Boolean) {
+            val v = view ?: return
+            params.flags = if (hide) {
+                params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            }
+            runCatching { wm.updateViewLayout(v, params) }
+            v.animate().alpha(if (hide) 0f else 1f).setDuration(150).start()
+        }
+
+        private fun clampY(y: Int): Int {
+            val (top, bottom) = safeInsets()
+            val max = screenSize().y - bottom - params.height
+            return if (max <= top) top else y.coerceIn(top, max)
+        }
+
+        override fun onHandleOpen(rawX: Float, rawY: Float) = showHandleMenu(this, tapMode = false)
+
+        override fun onHandleMove(rawX: Float, rawY: Float) {
+            if (!menuFromHandle) return
+            if (menu?.updateFinger(rawX, rawY) == true && Prefs.haptics(ctx)) {
+                view?.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+        }
+
+        override fun onHandleRelease(rawX: Float, rawY: Float) {
+            if (!menuFromHandle) return
+            val menuView = menu ?: return
+            menuView.updateFinger(rawX, rawY)
+            if (menuView.onCloseButton) {
+                removeMenu()
+                FloatingWindows.closeAll(ctx)
+                return
+            }
+            val target = menuView.selected
+            if (target == null) {
+                // Let go off the apps: the sidebar stays in, waiting for a tap.
+                keepOpenForTap(menuView)
+                return
+            }
+            if (target.isFolder) {
+                menuView.openSelectedFolder()
+                keepOpenForTap(menuView)
+                return
+            }
+            removeMenu()
+            launch(target, Stats.Kind.DIAL)
+        }
+
+        override fun onHandleCancel() {
+            if (menuFromHandle) removeMenu()
+        }
+
+        override fun onHandleTap() = showHandleMenu(this, tapMode = true)
+
+        override fun onHandleDrag(rawY: Float) {
+            val v = view ?: return
+            params.y = clampY((rawY - params.height / 2f).toInt())
+            runCatching { wm.updateViewLayout(v, params) }
+        }
+
+        override fun onHandleDragEnd() = Prefs.setHandleY(ctx, params.y)
+    }
+
     // --- foreground notification ----------------------------------------------------------
 
     private fun startAsForeground() {
@@ -981,6 +1152,8 @@ class HaloService : Service() {
         private const val TUCK_FRACTION = 0.5f
         /** Smallest the dial shrinks to fit a short (landscape) screen; icons stay tappable. */
         private const val MIN_DIAL_SCALE = 0.5f
+        /** Space the sidebar leaves between the screen edge and its panels with the edge handle. */
+        private const val HANDLE_GAP_DP = 6f
         /** How long the bubble stays out after you let go before tucking back in. */
         private const val TUCK_DELAY_MS = 1500L
         /** Smallest-width (dp) from which a screen counts as wide: tablets and unfolded foldables. */
