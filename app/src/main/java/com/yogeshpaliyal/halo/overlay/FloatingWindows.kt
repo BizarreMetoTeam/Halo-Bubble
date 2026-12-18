@@ -10,7 +10,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.LocusId
-import android.content.pm.ActivityInfo
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Bitmap
@@ -23,7 +22,6 @@ import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
 import androidx.annotation.RequiresApi
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
@@ -35,13 +33,11 @@ import com.yogeshpaliyal.halo.data.Prefs
  *
  * Android gives no public way to ask SystemUI for an "app bubble" (only the default launcher
  * can), but any app may post a conversation notification that shows as a bubble. So Halo posts
- * one per app, its bubble opens [FloatingHostActivity] inside the floating window, and that
- * activity starts the chosen app *without* FLAG_ACTIVITY_NEW_TASK, so the app's screen opens in
- * the same task, inside the bubble. This works on Android 11 and later, not only on Pixels.
+ * one per app whose shortcut and bubble intent are the app's own launcher intent. SystemUI then
+ * starts the app itself as a new document task inside the bubble: the same thing it does for
+ * the launcher's "Bubble" option. This works on Android 11 and later, not only on Pixels.
  *
- * Limits: the user has to let Halo's conversations bubble (Settings > Notifications > Bubbles),
- * and apps whose main screen is "singleTask"/"singleInstance" always start their own task, so
- * [canOpen] leaves those to open normally, full screen.
+ * The user has to let Halo's conversations bubble (Settings > Notifications > Bubbles).
  */
 object FloatingWindows {
     private const val TAG = "HaloFloating"
@@ -85,8 +81,7 @@ object FloatingWindows {
     fun canOpen(context: Context, app: AppEntry): Boolean =
         supported && Prefs.floatingWindows(context) && app.isApp && app.available &&
             app.component != null && app.user == Process.myUserHandle() &&
-            app.packageName != context.packageName && !opensOwnTask(context, app.component) &&
-            allowed(context)
+            app.packageName != context.packageName && allowed(context)
 
     /**
      * Opens [app] in a bubble. The notification has to be posted while Halo is on screen, or
@@ -135,16 +130,15 @@ object FloatingWindows {
 
         val shortcutId = SHORTCUT_PREFIX + component.packageName
         val person = Person.Builder().setName(label).setIcon(icon).setKey(shortcutId).setImportant(true).build()
-        val hostIntent = Intent(context, FloatingHostActivity::class.java)
-            .setAction(Intent.ACTION_VIEW)
-            .setData(uriFor(component))
+        // Started by SystemUI straight into the bubble, like the launcher's own app bubbles do.
+        val launchIntent = launchIntent(component)
 
         // A bubble has to belong to a conversation, and a conversation needs a long-lived shortcut.
         val shortcut = ShortcutInfo.Builder(context, shortcutId)
             .setShortLabel(label)
             .setLongLabel(label)
             .setIcon(icon)
-            .setIntent(hostIntent)
+            .setIntent(launchIntent)
             .setPerson(person)
             .setLongLived(true)
             .setLocusId(LocusId(shortcutId))
@@ -156,7 +150,7 @@ object FloatingWindows {
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         // Android 12+ refuses bubbles whose intent can't be filled in by SystemUI.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
-        val pending = PendingIntent.getActivity(context, notificationId(component), hostIntent, flags)
+        val pending = PendingIntent.getActivity(context, notificationId(component), launchIntent, flags)
 
         val bubble = Notification.BubbleMetadata.Builder(pending, icon)
             .setDesiredHeightResId(R.dimen.floating_window_height)
@@ -219,15 +213,16 @@ object FloatingWindows {
         return bitmap
     }
 
-    /** Main screens that always start their own task, so they can't live inside the bubble. */
-    fun opensOwnTask(context: Context, component: ComponentName): Boolean {
-        val info = runCatching { context.packageManager.getActivityInfo(component, 0) }.getOrNull()
-            ?: return false
-        return info.launchMode == ActivityInfo.LAUNCH_SINGLE_TASK ||
-            info.launchMode == ActivityInfo.LAUNCH_SINGLE_INSTANCE ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                info.launchMode == ActivityInfo.LAUNCH_SINGLE_INSTANCE_PER_TASK)
-    }
+    /** The app's main screen as a new document, so each bubble gets a task of its own. */
+    private fun launchIntent(component: ComponentName): Intent =
+        Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setComponent(component)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
+                    Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+            )
 
     private const val SHORTCUT_CATEGORY = "com.yogeshpaliyal.halo.category.FLOATING_WINDOW"
 
@@ -263,30 +258,6 @@ class FloatingPostActivity : Activity() {
                 )
             }
         }
-        finish()
-        with(FloatingWindows) { noAnimation() }
-    }
-}
-
-/**
- * Runs inside the bubble. Starts the chosen app in this same task, so it shows in the floating
- * window, then steps out of the way.
- */
-class FloatingHostActivity : Activity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val component = FloatingWindows.componentFrom(intent)
-        if (component == null) {
-            finish()
-            return
-        }
-        // No FLAG_ACTIVITY_NEW_TASK: the app's screen joins this task, the one in the bubble.
-        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component)
-        runCatching { startActivity(launch) }
-            .onFailure {
-                Log.w("HaloFloating", "Couldn't start $component in the bubble", it)
-                Toast.makeText(this, R.string.floating_failed, Toast.LENGTH_SHORT).show()
-            }
         finish()
         with(FloatingWindows) { noAnimation() }
     }

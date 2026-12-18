@@ -62,13 +62,12 @@ Android bubble, the same floating window the Pixel Launcher's **Bubble** option 
 It also works on other phones with Android 11 or later.
 
 Android only lets the default launcher ask for an app bubble directly, so Halo uses the public
-conversation-bubble API instead: it posts a silent bubble for the app, the bubble opens a small Halo
-screen, and that screen starts the app inside the same floating window.
+conversation-bubble API instead: it posts a silent bubble whose intent is the app's own launcher
+intent, and the system starts the app inside the floating window, as it does for launcher bubbles.
 
 - The first time, allow bubbles for Halo: **Settings > Notifications > Bubbles > Halo > All conversations
   can bubble** (the switch in Halo takes you there).
-- Apps whose main screen always starts its own task (`singleTask` / `singleInstance`) can't live in a
-  bubble, so those still open full screen.
+- Apps that don't support resizable windows (some games) can't float, the same as with the launcher.
 - Work-profile apps, shortcuts and quick actions open as usual.
 
 ## What you can do with it

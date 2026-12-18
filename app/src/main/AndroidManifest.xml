@@ -84,17 +84,6 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Runs inside the bubble and starts the chosen app in the same task (the floating window). -->
-        <activity
-            android:name=".overlay.FloatingHostActivity"
-            android:allowEmbedded="true"
-            android:documentLaunchMode="always"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:taskAffinity=""
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
         <!-- Both broadcasts are protected (only the system can send them), so exporting is safe. -->
         <receiver
             android:name=".overlay.BootReceiver"
