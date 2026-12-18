@@ -7,7 +7,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Shader
 import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
@@ -143,7 +148,6 @@ class SidebarMenuView(
         strokeWidth = px(if (theme.edgeGlow) 2f else 1.5f)
     }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.glow }
-    private val glowAlpha = Color.alpha(theme.glow)
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.pill }
     private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = theme.pillText
@@ -163,8 +167,8 @@ class SidebarMenuView(
         strokeWidth = px(2.5f)
     }
     private val rect = RectF()
-    /** How far in from an end an app has fully faded in again. */
-    private val fadeLen get() = cell * 0.6f
+    /** How long the fade at a scrolling column's ends is (the arrow strip, then about half a row). */
+    private val fadeLen get() = hintPad + cell * 0.55f
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -492,6 +496,8 @@ class SidebarMenuView(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(openFolderLater)
+        bitmaps.values.forEach { it.recycle() }
+        bitmaps.clear()
         velocity?.recycle()
         velocity = null
         folderAnim?.cancel()
@@ -527,46 +533,14 @@ class SidebarMenuView(
             val fade = p * if (isFolder) folderProgress.coerceIn(0f, 1f) else 1f
             val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else p)
             drawPanel(canvas, c, x, fade)
-            // A scrolling column draws its apps into a layer of their own, kept between the arrows,
-            // so they can fade out softly at the ends (see fadeEnds). A short one needs neither, so
-            // nothing, the highlight included, is ever cut off.
-            // A scrolling column fades each app out as it nears an end, reaching fully clear just
-            // as it touches the edge, so the clip below never shows a cut. A short one needs no
-            // clip at all, so nothing, the highlight included, is ever trimmed.
-            val scrolling = c.maxScroll > 0f
-            val saved = canvas.save()
-            if (scrolling) {
-                canvas.clipRect(x - colW / 2f - px(14f), c.top, x + colW / 2f + px(14f), c.top + c.viewH)
+            // A scrolling column draws its apps off screen first, then fades that picture out
+            // smoothly towards both ends and puts it in place, so apps melt into the panel with no
+            // cut or line. A short column draws straight on, with nothing trimmed.
+            val sy = if (c.maxScroll > 0f) drawFaded(canvas, c, x, fade) else drawItems(canvas, c, x, fade)
+            if (sy != null) {
+                selX = x
+                selY = sy
             }
-            c.items.forEachIndexed { row, app ->
-                val y = rowY(c, row)
-                if (y < c.top - cell || y > c.top + c.viewH + cell) return@forEachIndexed
-                val isSel = c.index == selCol && row == selRow && !closeHover
-                val edgeA = if (scrolling) edgeAlpha(c, y) else 1f
-                if (edgeA <= 0f) return@forEachIndexed
-                // Highlight sized to stay within its own row, so the clip never trims it.
-                val size = iconSize * (if (isSel) 1.12f else 1f) * (0.7f + 0.3f * fade)
-                glow.alpha = (glowAlpha * edgeA).toInt()
-                if (c === favColumn && openFolder != null && row == folderRow && !isSel) canvas.drawCircle(x, y, size * 0.66f, glow)
-                if (isSel) {
-                    canvas.drawCircle(x, y, minOf(size * 0.68f, cell / 2f), glow)
-                    selX = x
-                    selY = y
-                }
-                glow.alpha = glowAlpha
-                val half = (size / 2f).toInt()
-                app.icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
-                app.icon.alpha = (fade * edgeA * if (app.available) 255 else 100).toInt()
-                app.icon.draw(canvas)
-                val dot = app.key in badged || app.children.any { it.key in badged }
-                if (dot && fade > 0.5f && edgeA > 0.5f) {
-                    val bx = x + size * 0.36f
-                    val by = y - size * 0.36f
-                    canvas.drawCircle(bx, by, size * 0.15f, badgeRim)
-                    canvas.drawCircle(bx, by, size * 0.11f, badgePaint)
-                }
-            }
-            canvas.restoreToCount(saved)
             if (c.hasClose) {
                 val y = closeY(c)
                 drawClose(canvas, x, y, fade)
@@ -587,23 +561,86 @@ class SidebarMenuView(
         if (text != null) drawLabel(canvas, text, selY, p)
     }
 
+    /** A column's apps (and highlight, badges). Returns the highlighted app's y, if any. */
+    private fun drawItems(canvas: Canvas, c: Column, x: Float, fade: Float): Float? {
+        var selY: Float? = null
+        val lo = c.top - c.hint - cell
+        val hi = c.top + c.viewH + c.hint + cell
+        c.items.forEachIndexed { row, app ->
+            val y = rowY(c, row)
+            if (y < lo || y > hi) return@forEachIndexed
+            val isSel = c.index == selCol && row == selRow && !closeHover
+            // Highlight sized to stay within its own row.
+            val size = iconSize * (if (isSel) 1.12f else 1f) * (0.7f + 0.3f * fade)
+            if (c === favColumn && openFolder != null && row == folderRow && !isSel) {
+                canvas.drawCircle(x, y, size * 0.66f, glow)
+            }
+            if (isSel) {
+                canvas.drawCircle(x, y, minOf(size * 0.68f, cell / 2f), glow)
+                selY = y
+            }
+            val half = (size / 2f).toInt()
+            app.icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
+            app.icon.alpha = (fade * if (app.available) 255 else 100).toInt()
+            app.icon.draw(canvas)
+            val dot = app.key in badged || app.children.any { it.key in badged }
+            if (dot && fade > 0.5f) {
+                val bx = x + size * 0.36f
+                val by = y - size * 0.36f
+                canvas.drawCircle(bx, by, size * 0.15f, badgeRim)
+                canvas.drawCircle(bx, by, size * 0.11f, badgePaint)
+            }
+        }
+        return selY
+    }
+
     /**
-     * How visible an app centred at [y] is in a scrolling column: clear when its icon touches an
-     * end with more apps beyond it, fully there a fade's length in. Only an end that can still
-     * scroll fades, and only as far as it can, so nothing changes at rest at the top or bottom.
+     * Draws a scrolling column's apps into a bitmap covering the panel's inside (the arrow strips
+     * included), masks it with a soft gradient at the ends that can still scroll, then draws it.
+     * Every row of the picture's edges is fully clear, so there's nothing for the eye to catch.
      */
-    private fun edgeAlpha(c: Column, y: Float): Float {
-        val half = iconSize / 2f
-        val fromTop = ((y - half - c.top) / fadeLen).coerceIn(0f, 1f)
-        val fromBottom = ((c.top + c.viewH - (y + half)) / fadeLen).coerceIn(0f, 1f)
-        // Full strength by the time any icon could cross the edge (the gap around an icon).
-        val ramp = (cell - iconSize) / 2f + 1f
+    private fun drawFaded(canvas: Canvas, c: Column, x: Float, fade: Float): Float? {
+        val left = kotlin.math.floor(x - colW / 2f - px(14f))
+        val top = kotlin.math.floor(c.top - c.hint)
+        val w = kotlin.math.ceil(colW + px(28f)).toInt() + 1
+        val h = kotlin.math.ceil(c.viewH + 2 * c.hint).toInt() + 1
+        if (w <= 0 || h <= 0) return null
+        val bmp = bitmaps[c.index]?.takeIf { it.width == w && it.height == h }
+            ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { bitmaps[c.index] = it }
+        bmp.eraseColor(Color.TRANSPARENT)
+        val bc = Canvas(bmp)
+        bc.translate(-left, -top)
+        val sy = drawItems(bc, c, x, fade)
+        bc.translate(left, top)
+        // Keep (DST_IN) only as much as the mask's alpha.
+        val ramp = (cell - iconSize) / 2f + c.hint + 1f
         val topWeight = (c.scroll / ramp).coerceIn(0f, 1f)
         val bottomWeight = ((c.maxScroll - c.scroll) / ramp).coerceIn(0f, 1f)
-        val top = 1f - topWeight * (1f - ease(fromTop))
-        val bottom = 1f - bottomWeight * (1f - ease(fromBottom))
-        return minOf(top, bottom)
+        val f = (fadeLen / h).coerceAtMost(0.45f)
+        val n = FADE_STEPS
+        val colors = IntArray(2 * n + 2)
+        val stops = FloatArray(2 * n + 2)
+        for (i in 0..n) {
+            val t = i / n.toFloat()
+            val a = 1f - topWeight * (1f - ease(t))
+            colors[i] = Color.argb((a * 255).toInt(), 0, 0, 0)
+            stops[i] = t * f
+        }
+        for (i in 0..n) {
+            val t = i / n.toFloat()
+            val a = 1f - bottomWeight * (1f - ease(1f - t))
+            colors[n + 1 + i] = Color.argb((a * 255).toInt(), 0, 0, 0)
+            stops[n + 1 + i] = 1f - f + t * f
+        }
+        maskPaint.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), colors, stops, Shader.TileMode.CLAMP)
+        bc.drawRect(0f, 0f, w.toFloat(), h.toFloat(), maskPaint)
+        canvas.drawBitmap(bmp, left, top, bitmapPaint)
+        return sy
     }
+
+    private val bitmaps = HashMap<Int, Bitmap>()
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
 
     /** Smoothstep: starts and ends gently. */
     private fun ease(t: Float) = t * t * (3f - 2f * t)
@@ -696,6 +733,8 @@ class SidebarMenuView(
         private const val COLUMN_GAP_DP = 8f
         private const val PANEL_PAD_DP = 12f
         private const val FOLDER_DWELL_MS = 280L
+        /** Samples along each eased fade gradient. */
+        private const val FADE_STEPS = 8
         private const val CLOSE_GAP_DP = 10f
         private const val CLOSE_DP = 52f
         /** Strip above and below scrolling apps that holds the arrows. */
