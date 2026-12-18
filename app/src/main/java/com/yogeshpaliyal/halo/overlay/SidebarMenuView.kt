@@ -169,7 +169,7 @@ class SidebarMenuView(
     /** Erases along a gradient (DST_OUT): the apps' soft ends in a scrolling column. */
     private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     /** How far the apps fade out at either end of a scrolling column. */
-    private val fadeLen get() = cell * 0.55f
+    private val fadeLen get() = cell * 0.7f
 
     // --- geometry -------------------------------------------------------------------------
 
@@ -539,7 +539,7 @@ class SidebarMenuView(
             val layerLeft = x - colW / 2f - px(14f)
             val layerRight = x + colW / 2f + px(14f)
             val saved = if (scrolling) {
-                canvas.saveLayer(layerLeft, c.top, layerRight, c.top + c.viewH, null)
+                canvas.saveLayer(layerLeft, c.top - px(2f), layerRight, c.top + c.viewH + px(2f), null)
             } else {
                 canvas.save()
             }
@@ -595,23 +595,28 @@ class SidebarMenuView(
      * with how far there is to scroll, so it never pops in.
      */
     private fun fadeEnds(canvas: Canvas, c: Column, left: Float, right: Float) {
-        val len = fadeLen
-        val topLen = minOf(c.scroll, len)
+        // A couple of pixels past the layer's edge too, so no sliver of an app survives the
+        // edge's rounding; the first stretch is erased fully, then it eases out.
+        val edge = px(2f)
+        val topLen = minOf(c.scroll, fadeLen)
         if (topLen > 0.5f) {
-            eraser.shader = LinearGradient(
-                0f, c.top, 0f, c.top + topLen, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP,
-            )
-            canvas.drawRect(left, c.top, right, c.top + topLen, eraser)
+            val y0 = c.top - edge
+            val y1 = c.top + topLen
+            eraser.shader = LinearGradient(0f, y0, 0f, y1, fadeColors, fadeStops, Shader.TileMode.CLAMP)
+            canvas.drawRect(left, y0, right, y1, eraser)
         }
-        val bottomLen = minOf(c.maxScroll - c.scroll, len)
+        val bottomLen = minOf(c.maxScroll - c.scroll, fadeLen)
         if (bottomLen > 0.5f) {
-            val end = c.top + c.viewH
-            eraser.shader = LinearGradient(
-                0f, end - bottomLen, 0f, end, Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP,
-            )
-            canvas.drawRect(left, end - bottomLen, right, end, eraser)
+            val y0 = c.top + c.viewH + edge
+            val y1 = c.top + c.viewH - bottomLen
+            eraser.shader = LinearGradient(0f, y0, 0f, y1, fadeColors, fadeStops, Shader.TileMode.CLAMP)
+            canvas.drawRect(left, y1, right, y0, eraser)
         }
     }
+
+    /** Fully erased, then easing to untouched: a soft, rounded-looking fade. */
+    private val fadeColors = intArrayOf(Color.BLACK, Color.BLACK, 0x88000000.toInt(), 0x22000000, Color.TRANSPARENT)
+    private val fadeStops = floatArrayOf(0f, 0.18f, 0.5f, 0.8f, 1f)
 
     /** Small arrows at a scrolling column's ends, fading in as there is more to scroll. */
     private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
