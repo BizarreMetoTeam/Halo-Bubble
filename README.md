@@ -68,6 +68,8 @@ intent, and the system starts the app inside the floating window, as it does for
 - The first time, allow bubbles for Halo: **Settings > Notifications > Bubbles > Halo > All conversations
   can bubble** (the switch in Halo takes you there).
 - Apps that don't support resizable windows (some games) can't float, the same as with the launcher.
+- Apps whose main screen is `singleTask`/`singleInstance` (Telegram, for one) always jump back to
+  their own task, which left an empty bubble behind, so they open full screen with a short note.
 - Work-profile apps, shortcuts and quick actions open as usual.
 - With floating windows on, the menu shows a button with a cross that closes every floating window
   Halo opened: next to snooze on the dial, at the foot of the favourites in the sidebar.
