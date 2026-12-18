@@ -74,7 +74,11 @@ class RadialMenuView(
      * zone around the bubble and the snooze button keep their usual size.
      */
     private val scale: Float = 1f,
-) : View(context) {
+    /** Floating windows are on: show the button that closes them, next to snooze. */
+    private val showCloseFloating: Boolean = false,
+    /** How many floating windows Halo has open right now; 0 dims the close button. */
+    private val floatingOpen: Int = 0,
+) : MenuOverlay(context) {
 
     /** [angles] is set for an open folder: its apps sit on a short arc instead of evenly spread. */
     private class Ring(val items: List<AppEntry>, val radius: Float, val angles: FloatArray? = null)
@@ -156,13 +160,13 @@ class RadialMenuView(
     private var sliderBefore = 0f
 
     /** Called when the finger lifts on the brightness slider before Halo may change brightness. */
-    var onBrightnessLocked: (() -> Unit)? = null
+    override var onBrightnessLocked: (() -> Unit)? = null
 
     /**
      * The system ignored a volume change (Halo lost its audio access in the background). Called
      * at most once per dial, with the volume step that should have been set.
      */
-    var onVolumeBlocked: ((Int) -> Unit)? = null
+    override var onVolumeBlocked: ((Int) -> Unit)? = null
     private var volumeBlockedReported = false
 
     private fun applyVolume(index: Int) {
@@ -180,13 +184,13 @@ class RadialMenuView(
     private val openFolderLater = Runnable { if (selRing == 0 && selSlot >= 0) openFolderAt(selSlot) }
 
     /** Currently highlighted app, or null if the finger is in the cancel zone. */
-    var selected: AppEntry? = null
-        private set
+    private var selectedApp: AppEntry? = null
+    override val selected: AppEntry? get() = selectedApp
     private var selRing = -1
     private var selSlot = -1
 
     /** Non-null in tap mode. Called once with the chosen app, or null to dismiss. */
-    var onPick: ((AppEntry?) -> Unit)? = null
+    override var onPick: ((AppEntry?) -> Unit)? = null
 
     /** Tap mode: this touch went down outside the dial, so lifting it just dismisses. */
     private var touchOutside = false
@@ -262,7 +266,7 @@ class RadialMenuView(
 
     private var anim: ValueAnimator? = null
 
-    fun show() {
+    override fun show() {
         anim?.cancel()
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 220
@@ -276,9 +280,10 @@ class RadialMenuView(
     }
 
     /** Reverse of [show]: rings shrink back toward the bubble and fade, then [onEnd] runs. */
-    fun dismiss(onEnd: () -> Unit) {
+    override fun dismiss(onEnd: () -> Unit) {
         onPick = null
         onSnoozePick = null
+        onCloseFloating = null
         anim?.cancel()
         var done = false
         val finish = { if (!done) { done = true; onEnd() } }
@@ -298,10 +303,11 @@ class RadialMenuView(
     }
 
     /** Returns true when the highlighted app changed (used for a haptic tick). */
-    fun updateFinger(rawX: Float, rawY: Float): Boolean {
+    override fun updateFinger(rawX: Float, rawY: Float): Boolean {
         fingerX = rawX
         fingerY = rawY
         trackSnooze(rawX, rawY)?.let { return it }
+        trackClose(rawX, rawY)?.let { return it }
         val onMute = showVolume && laidOut && activeSlider == null && onMuteButton(rawX, rawY)
         if (onMute != muteHover) {
             muteHover = onMute
@@ -310,7 +316,7 @@ class RadialMenuView(
                 removeCallbacks(openFolderLater)
                 selRing = -1
                 selSlot = -1
-                selected = null
+                selectedApp = null
                 return true
             }
         }
@@ -319,7 +325,7 @@ class RadialMenuView(
             removeCallbacks(openFolderLater)
             selRing = -1
             selSlot = -1
-            selected = null
+            selectedApp = null
             invalidate()
             return tick
         }
@@ -334,7 +340,7 @@ class RadialMenuView(
         val changed = ring != selRing || slot != selSlot
         selRing = ring
         selSlot = slot
-        selected = if (ring >= 0) rings[ring].items[slot] else null
+        selectedApp = if (ring >= 0) rings[ring].items[slot] else null
         if (changed) {
             removeCallbacks(openFolderLater)
             val sel = selected
@@ -408,7 +414,7 @@ class RadialMenuView(
      * Finger lifted. Returns true when it was on a slider, so the lift picks no app. Lifting on
      * a brightness slider Halo can't use yet asks for access through [onBrightnessLocked].
      */
-    fun endSlider(): Boolean {
+    override fun endSlider(): Boolean {
         if (muteHover) {
             muteHover = false
             toggleMute()
@@ -478,15 +484,15 @@ class RadialMenuView(
     private var snoozeSel = -1
 
     /** True while the finger is on the snooze button itself (not on one of the times). */
-    var onSnoozeButton = false
-        private set
+    private var snoozeHover = false
+    override val onSnoozeButton: Boolean get() = snoozeHover
 
     /** The snooze time under the finger, if any. */
-    val snoozeChoice: SnoozeChoice?
+    override val snoozeChoice: SnoozeChoice?
         get() = snoozeChoices.getOrNull(snoozeSel)
 
     /** Tap mode: called once when a snooze time is tapped. */
-    var onSnoozePick: ((SnoozeChoice) -> Unit)? = null
+    override var onSnoozePick: ((SnoozeChoice) -> Unit)? = null
 
     private fun snoozeX(): Float = width / 2f
     private fun snoozeY(): Float = height - bottomInset - px(SNOOZE_BOTTOM_DP)
@@ -511,7 +517,7 @@ class RadialMenuView(
         if (!snoozeOpen) {
             if (!onButton) return null
             openSnooze()
-            onSnoozeButton = true
+            snoozeHover = true
             return true
         }
         // Far enough away from the fan: fold it up and hand the finger back to the dial.
@@ -519,7 +525,7 @@ class RadialMenuView(
             closeSnooze()
             return null
         }
-        onSnoozeButton = onButton
+        snoozeHover = onButton
         var best = -1
         var bestDist = Float.MAX_VALUE
         if (!onButton) {
@@ -542,7 +548,19 @@ class RadialMenuView(
     }
 
     private fun openSnooze() {
-        // Sliding down here may have crossed (and grabbed) a slider: put it back as it was.
+        undoSlider()
+        muteHover = false
+        removeCallbacks(openFolderLater)
+        selRing = -1
+        selSlot = -1
+        selectedApp = null
+        snoozeOpen = true
+        snoozeSel = -1
+        animateSnooze(1f)
+    }
+
+    /** Sliding down to a bottom button may have crossed (and grabbed) a slider: put it back. */
+    private fun undoSlider() {
         activeSlider?.let { s ->
             when (s) {
                 Slider.BRIGHTNESS -> if (brightnessAllowed) {
@@ -559,20 +577,12 @@ class RadialMenuView(
         }
         activeSlider = null
         sliderStep = -1
-        muteHover = false
-        removeCallbacks(openFolderLater)
-        selRing = -1
-        selSlot = -1
-        selected = null
-        snoozeOpen = true
-        snoozeSel = -1
-        animateSnooze(1f)
     }
 
     private fun closeSnooze() {
         snoozeOpen = false
         snoozeSel = -1
-        onSnoozeButton = false
+        snoozeHover = false
         animateSnooze(0f)
     }
 
@@ -590,8 +600,100 @@ class RadialMenuView(
         invalidate()
     }
 
+    // --- close floating windows ----------------------------------------------------------
+
+    private var closeHover = false
+    override val onCloseButton: Boolean get() = closeHover
+    override var onCloseFloating: (() -> Unit)? = null
+    private val closeLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = px(2.5f)
+    }
+
+    /** Beside the snooze button, towards the bubble's edge, where the thumb already is. */
+    private fun closeX(): Float {
+        val x = snoozeX() + (if (onRightEdge) 1f else -1f) * px(CLOSE_OFFSET_DP)
+        val margin = snoozeButtonR + px(12f)
+        return if (width > 2 * margin) x.coerceIn(margin, width - margin) else x
+    }
+
+    private fun closeY(): Float = snoozeY()
+
+    private fun isOnClose(lx: Float, ly: Float): Boolean =
+        hypot(lx - closeX(), ly - closeY()) < snoozeButtonR + px(10f)
+
+    /**
+     * Close-button part of a finger update. Returns null when the button doesn't take the
+     * finger (the rest of the dial does), otherwise whether to give a haptic tick.
+     */
+    private fun trackClose(rawX: Float, rawY: Float): Boolean? {
+        if (!showCloseFloating || !laidOut || snoozeOpen) return null
+        getLocationOnScreen(screenLoc)
+        val on = isOnClose(rawX - screenLoc[0], rawY - screenLoc[1])
+        if (!on) {
+            if (closeHover) {
+                closeHover = false
+                invalidate()
+            }
+            return null
+        }
+        if (closeHover) return false
+        undoSlider()
+        muteHover = false
+        removeCallbacks(openFolderLater)
+        selRing = -1
+        selSlot = -1
+        selectedApp = null
+        closeHover = true
+        invalidate()
+        return true
+    }
+
+    /** Round button with a cross; dimmed while no floating window is open. */
+    private fun drawClose(canvas: Canvas, p: Float, fade: Float) {
+        if (!showCloseFloating) return
+        val x = closeX()
+        val y = closeY()
+        val active = floatingOpen > 0
+        val f = fade * if (active) 1f else 0.45f
+        val br = snoozeButtonR * (0.55f + 0.45f * p)
+        if (closeHover) canvas.drawCircle(x, y, br * 1.3f, glow)
+        sliderPaint.style = Paint.Style.FILL
+        sliderPaint.color = theme.band
+        sliderPaint.alpha = (f * maxOf(bandAlpha, 200)).toInt()
+        canvas.drawCircle(x, y, br, sliderPaint)
+        sliderPaint.style = Paint.Style.STROKE
+        drawRing(canvas, x, y, br, f)
+        closeLine.color = theme.hintText
+        closeLine.alpha = (f * 255).toInt()
+        val a = br * 0.3f
+        canvas.drawLine(x - a, y - a, x + a, y + a, closeLine)
+        canvas.drawLine(x + a, y - a, x - a, y + a, closeLine)
+        if (active && fade > 0.5f) {
+            // How many are open, as a small dot on the button's rim.
+            val bx = x + br * 0.72f
+            val by = y - br * 0.72f
+            canvas.drawCircle(bx, by, px(9f), badgeRim)
+            canvas.drawCircle(bx, by, px(7.5f), badgePaint)
+            snoozeText.color = Color.WHITE
+            snoozeText.alpha = 255
+            snoozeText.textSize = px(10f)
+            val n = if (floatingOpen > 9) "9+" else floatingOpen.toString()
+            canvas.drawText(n, bx, by - (snoozeText.descent() + snoozeText.ascent()) / 2f, snoozeText)
+        }
+        if (closeHover) {
+            val text = if (active) {
+                resources.getQuantityString(R.plurals.floating_close_n, floatingOpen, floatingOpen)
+            } else {
+                context.getString(R.string.floating_none_open)
+            }
+            drawCenteredLabel(canvas, text, x, y - br - px(30f), fade)
+        }
+    }
+
     /** Opens the highlighted folder right away (finger lifted on it). */
-    fun openSelectedFolder() {
+    override fun openSelectedFolder() {
         if (selRing == 0 && selSlot >= 0) openFolderAt(selSlot)
     }
 
@@ -678,6 +780,14 @@ class RadialMenuView(
                     // Tapped the button: keep the times up for the next tap.
                     if (onSnoozeButton) return true
                 }
+                if (closeHover) {
+                    closeHover = false
+                    val cb = onCloseFloating
+                    onPick = null
+                    onCloseFloating = null
+                    cb?.invoke() ?: pick(null)
+                    return true
+                }
                 // Lifting off a slider keeps the dial up for another go.
                 if (endSlider()) return true
                 val sel = selected
@@ -692,6 +802,7 @@ class RadialMenuView(
             MotionEvent.ACTION_CANCEL -> {
                 activeSlider = null
                 muteHover = false
+                closeHover = false
                 onSnoozePick = null
                 onPick = null
                 pick(null)
@@ -711,6 +822,7 @@ class RadialMenuView(
         val lx = rawX - screenLoc[0]
         val ly = rawY - screenLoc[1]
         if (hypot(lx - snoozeX(), ly - snoozeY()) < snoozeButtonR + px(10f)) return false
+        if (showCloseFloating && isOnClose(lx, ly)) return false
         val rings = extent + iconSize
         val outer = if (sliders.isEmpty()) rings else maxOf(rings, sliderRadius + sliderTrack)
         return hypot(lx - centerX(), ly - centerY()) > outer + dp(OUTSIDE_SLACK_DP)
@@ -816,6 +928,7 @@ class RadialMenuView(
         scrim.alpha = (fade * theme.scrimAlpha).toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
         drawDial(canvas, p, fade)
+        drawClose(canvas, p, fade)
         drawSnooze(canvas, p, fade)
     }
 
@@ -1169,6 +1282,8 @@ class RadialMenuView(
         private const val SNOOZE_ARC_DEG = 150f
         /** How far past the fan the finger can stray before it folds back up. */
         private const val SNOOZE_LEAVE_DP = 36f
+        /** Close-floating-windows button: distance from the snooze button, clear of its fan. */
+        private const val CLOSE_OFFSET_DP = 150f
 
         /**
          * Radius of the only ring when there are no favourites: the inner ring, or further out

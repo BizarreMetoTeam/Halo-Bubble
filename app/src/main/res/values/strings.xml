@@ -39,7 +39,6 @@
     <string name="action_flashlight">Flashlight</string>
     <string name="action_volume">Volume</string>
     <string name="action_play_pause">Play / pause</string>
-    <string name="action_close_floating">Close floating windows</string>
 
     <!-- Settings choices -->
     <string name="tap_previous">Previous app</string>
@@ -395,8 +394,13 @@
     <!-- Floating windows: apps opened from the dial in a system bubble. -->
     <string name="floating_title">Floating windows</string>
     <string name="floating_group">Android bubbles</string>
+    <string name="menu_style">Menu style</string>
+    <string name="menu_style_dial">Dial</string>
+    <string name="menu_style_dial_detail">Half-rings around the bubble, with sliders and snooze</string>
+    <string name="menu_style_sidebar">Sidebar</string>
+    <string name="menu_style_sidebar_detail">Panels along the edge: favourites, then recent apps</string>
     <string name="floating_switch">Open apps in floating windows</string>
-    <string name="floating_switch_body">Apps you pick on the dial open in a bubble over the current app, like the launcher\'s Bubble option. Add \"Close floating windows\" to your favourites to close them all at once.</string>
+    <string name="floating_switch_body">Apps you pick on the dial open in a bubble over the current app, like the launcher\'s Bubble option. A button with a cross in the menu closes them all.</string>
     <string name="floating_allow">Allow bubbles for Halo</string>
     <string name="floating_allow_body">In Settings, choose \"All conversations can bubble\". Floating windows don\'t work until you do.</string>
     <string name="floating_allowed_body">Bubbles are allowed. Change it in Halo\'s bubble settings.</string>
@@ -406,4 +410,8 @@
     <string name="floating_message">%1$s in a floating window</string>
     <string name="floating_you">You</string>
     <string name="floating_none_open">No floating windows are open</string>
+    <plurals name="floating_close_n">
+        <item quantity="one">Close %d floating window</item>
+        <item quantity="other">Close all %d floating windows</item>
+    </plurals>
 </resources>

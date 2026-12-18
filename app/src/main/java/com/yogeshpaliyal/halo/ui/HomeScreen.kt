@@ -236,6 +236,7 @@ fun HomeScreen() {
     var showHideAppsPicker by remember { mutableStateOf(false) }
     var dots by remember { mutableStateOf(Prefs.notificationDots(context)) }
     var floating by remember { mutableStateOf(Prefs.floatingWindows(context)) }
+    var menuStyle by remember { mutableStateOf(Prefs.menuStyle(context)) }
     val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
     val openBubbleSettings = {
         runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
@@ -441,6 +442,8 @@ fun HomeScreen() {
                     onVolumeSlider = { volumeSlider = it; Prefs.setVolumeSlider(context, it) },
                     volumeOnTop = volumeOnTop,
                     onVolumeOnTop = { volumeOnTop = it; Prefs.setVolumeOnTop(context, it) },
+                    menuStyle = menuStyle,
+                    onMenuStyle = { menuStyle = it; Prefs.setMenuStyle(context, it) },
                 )
                 }
             }

@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import com.yogeshpaliyal.halo.data.MenuStyle
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
@@ -649,6 +650,8 @@ fun GesturesCard(
     onVolumeSlider: (Boolean) -> Unit,
     volumeOnTop: Boolean,
     onVolumeOnTop: (Boolean) -> Unit,
+    menuStyle: MenuStyle,
+    onMenuStyle: (MenuStyle) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -703,6 +706,16 @@ fun GesturesCard(
 
         SettingsGroup(stringResource(R.string.group_hold)) {
             ChoiceRow(
+                icon = if (menuStyle == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial,
+                title = stringResource(R.string.menu_style),
+                value = menuStyle,
+                options = MenuStyle.entries,
+                label = { res.getString(it.labelRes) },
+                detail = { res.getString(it.detailRes) },
+                optionIcon = { if (it == MenuStyle.SIDEBAR) SettingIcons.Sidebar else SettingIcons.Dial },
+                onSelect = onMenuStyle,
+            )
+            ChoiceRow(
                 icon = SettingIcons.Timer,
                 title = stringResource(R.string.hold_delay),
                 value = holdDelay,
@@ -721,7 +734,8 @@ fun GesturesCard(
             )
         }
 
-        SettingsGroup(stringResource(R.string.group_dial_sliders)) {
+        // The sidebar has no sliders.
+        if (menuStyle == MenuStyle.DIAL) SettingsGroup(stringResource(R.string.group_dial_sliders)) {
             SwitchRow(
                 SettingIcons.Brightness,
                 stringResource(R.string.brightness_slider),

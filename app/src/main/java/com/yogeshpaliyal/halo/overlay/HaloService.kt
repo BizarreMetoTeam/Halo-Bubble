@@ -34,6 +34,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
+import com.yogeshpaliyal.halo.data.MenuStyle
 import com.yogeshpaliyal.halo.data.AppRepository
 import com.yogeshpaliyal.halo.data.Folders
 import com.yogeshpaliyal.halo.data.Permissions
@@ -52,7 +53,7 @@ class HaloService : Service() {
     private lateinit var repo: AppRepository
     /** The bubbles on screen: the first one, plus the optional second one on the other edge. */
     private val docks = mutableListOf<Dock>()
-    private var menu: RadialMenuView? = null
+    private var menu: MenuOverlay? = null
     /** The bubble whose dial is open. */
     private var menuOwner: Dock? = null
 
@@ -397,56 +398,14 @@ class HaloService : Service() {
             emptyList()
         }
 
-        // Near the top or bottom the dial can't be centred on the bubble without spilling
-        // off screen, so centre it where it fits and slide the bubble there while it's open.
-        val showBrightness = Prefs.brightnessSlider(this)
-        val showVolume = Prefs.volumeSlider(this)
-        val fullHalf = RadialMenuView.halfExtentPx(
-            this,
-            favorites.isNotEmpty(),
-            recents.isNotEmpty() || favorites.any { it.isFolder },
-            hasSliders = showBrightness || showVolume,
-        )
-        val screen = screenSize()
-        val screenH = screen.y
-        val (top, bottom) = safeInsets()
-        // Compact dial (Settings), and shrink further whenever the dial wouldn't fit between the
-        // system bars or across the screen, e.g. in landscape, so no icon is ever cut off.
-        val fit = if (fullHalf > 0f) {
-            minOf((screenH - top - bottom) / (2f * fullHalf), (screen.x - bubbleSize / 2f) / fullHalf)
+        // Floating windows on: the menu gets a button that closes them all.
+        val floatingOn = Prefs.floatingWindows(this) && FloatingWindows.supported
+        val floatingOpen = if (floatingOn) FloatingWindows.openCount(this) else 0
+        val view: MenuOverlay = if (Prefs.menuStyle(this) == MenuStyle.SIDEBAR) {
+            buildSidebar(owner, favorites, recents, floatingOn, floatingOpen)
         } else {
-            1f
+            buildDial(owner, favorites, recents, floatingOn, floatingOpen)
         }
-        val scale = minOf(Prefs.dialSize(this).scale, fit).coerceIn(MIN_DIAL_SCALE, 1f)
-        val half = fullHalf * scale
-        val params = owner.params
-        val bubbleCenter = params.y + bubbleSize / 2f
-        val lo = top + half
-        val hi = screenH - bottom - half
-        val centerY = if (lo <= hi) bubbleCenter.coerceIn(lo, hi) else (top + screenH - bottom) / 2f
-        if (kotlin.math.abs(centerY - bubbleCenter) > 1f) {
-            owner.restY = params.y
-        }
-        // A tucked bubble is already sliding out from the touch; make sure it ends fully out
-        // (and at the dial's centre) even if the move above would cancel that slide.
-        if (kotlin.math.abs(centerY - bubbleCenter) > 1f || params.x != dockedX(owner.onRight)) {
-            owner.moveBubble(dockedX(owner.onRight), (centerY - bubbleSize / 2f).toInt(), animate = true)
-        }
-
-        val view = RadialMenuView(
-            context = this,
-            anchorScreenX = (dockedX(owner.onRight) + bubbleSize / 2).toFloat(),
-            anchorScreenY = centerY,
-            onRightEdge = owner.onRight,
-            favorites = favorites,
-            recents = recents,
-            badged = if (Prefs.notificationDots(this)) NotificationBadges.keys else emptySet(),
-            showBrightness = showBrightness,
-            showVolume = showVolume,
-            volumeOnTop = Prefs.volumeOnTop(this),
-            bottomInset = bottom,
-            scale = scale,
-        )
         // Exact display size instead of MATCH_PARENT: an overlay sized MATCH_PARENT stops at the
         // navigation bar, which left an undimmed strip at the bottom.
         val full = screenSize()
@@ -489,8 +448,98 @@ class HaloService : Service() {
         view.show()
     }
 
+    /** The half-ring dial, centred on the bubble (which slides to fit it on screen). */
+    private fun buildDial(
+        owner: Dock,
+        favorites: List<AppEntry>,
+        recents: List<AppEntry>,
+        floatingOn: Boolean,
+        floatingOpen: Int,
+    ): RadialMenuView {
+        // Near the top or bottom the dial can't be centred on the bubble without spilling
+        // off screen, so centre it where it fits and slide the bubble there while it's open.
+        val showBrightness = Prefs.brightnessSlider(this)
+        val showVolume = Prefs.volumeSlider(this)
+        val fullHalf = RadialMenuView.halfExtentPx(
+            this,
+            favorites.isNotEmpty(),
+            recents.isNotEmpty() || favorites.any { it.isFolder },
+            hasSliders = showBrightness || showVolume,
+        )
+        val screen = screenSize()
+        val screenH = screen.y
+        val (top, bottom) = safeInsets()
+        // Compact dial (Settings), and shrink further whenever the dial wouldn't fit between the
+        // system bars or across the screen, e.g. in landscape, so no icon is ever cut off.
+        val fit = if (fullHalf > 0f) {
+            minOf((screenH - top - bottom) / (2f * fullHalf), (screen.x - bubbleSize / 2f) / fullHalf)
+        } else {
+            1f
+        }
+        val scale = minOf(Prefs.dialSize(this).scale, fit).coerceIn(MIN_DIAL_SCALE, 1f)
+        val half = fullHalf * scale
+        val params = owner.params
+        val bubbleCenter = params.y + bubbleSize / 2f
+        val lo = top + half
+        val hi = screenH - bottom - half
+        val centerY = if (lo <= hi) bubbleCenter.coerceIn(lo, hi) else (top + screenH - bottom) / 2f
+        if (kotlin.math.abs(centerY - bubbleCenter) > 1f) {
+            owner.restY = params.y
+        }
+        // A tucked bubble is already sliding out from the touch; make sure it ends fully out
+        // (and at the dial's centre) even if the move above would cancel that slide.
+        if (kotlin.math.abs(centerY - bubbleCenter) > 1f || params.x != dockedX(owner.onRight)) {
+            owner.moveBubble(dockedX(owner.onRight), (centerY - bubbleSize / 2f).toInt(), animate = true)
+        }
+
+        return RadialMenuView(
+            context = this,
+            anchorScreenX = (dockedX(owner.onRight) + bubbleSize / 2).toFloat(),
+            anchorScreenY = centerY,
+            onRightEdge = owner.onRight,
+            favorites = favorites,
+            recents = recents,
+            badged = if (Prefs.notificationDots(this)) NotificationBadges.keys else emptySet(),
+            showBrightness = showBrightness,
+            showVolume = showVolume,
+            volumeOnTop = Prefs.volumeOnTop(this),
+            bottomInset = bottom,
+            scale = scale,
+            showCloseFloating = floatingOn,
+            floatingOpen = floatingOpen,
+        )
+    }
+
+    /** Edge panels next to the bubble; the bubble stays where it is, fully out from the edge. */
+    private fun buildSidebar(
+        owner: Dock,
+        favorites: List<AppEntry>,
+        recents: List<AppEntry>,
+        floatingOn: Boolean,
+        floatingOpen: Int,
+    ): SidebarMenuView {
+        val (top, bottom) = safeInsets()
+        val params = owner.params
+        if (params.x != dockedX(owner.onRight)) {
+            owner.moveBubble(dockedX(owner.onRight), params.y, animate = true)
+        }
+        return SidebarMenuView(
+            context = this,
+            anchorScreenY = params.y + bubbleSize / 2f,
+            onRightEdge = owner.onRight,
+            edgeGap = bubbleSize.toFloat(),
+            favorites = favorites,
+            recents = recents,
+            badged = if (Prefs.notificationDots(this)) NotificationBadges.keys else emptySet(),
+            topInset = top,
+            bottomInset = bottom,
+            showCloseFloating = floatingOn,
+            floatingOpen = floatingOpen,
+        )
+    }
+
     /** Menus playing their close animation; removed for good when it ends. */
-    private val closingMenus = mutableSetOf<RadialMenuView>()
+    private val closingMenus = mutableSetOf<MenuOverlay>()
 
     /**
      * Closes the dial. Animated by default; [animate] = false removes it at once (service
@@ -603,7 +652,7 @@ class HaloService : Service() {
     }
 
     /** A hold ended but the dial stays up: let its window take the next tap. */
-    private fun keepOpenForTap(view: RadialMenuView) {
+    private fun keepOpenForTap(view: MenuOverlay) {
         armTapMode(view)
         (view.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
             lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -612,7 +661,7 @@ class HaloService : Service() {
     }
 
     /** Menu takes touches itself: tapping an app opens it, a folder opens the folder, anything else closes. */
-    private fun armTapMode(view: RadialMenuView) {
+    private fun armTapMode(view: MenuOverlay) {
         view.onPick = { app ->
             removeMenu()
             app?.let { launch(it, Stats.Kind.DIAL) }
@@ -620,6 +669,10 @@ class HaloService : Service() {
         view.onSnoozePick = { choice ->
             removeMenu()
             snooze(choice)
+        }
+        view.onCloseFloating = {
+            removeMenu()
+            FloatingWindows.closeAll(this)
         }
     }
 
@@ -839,6 +892,12 @@ class HaloService : Service() {
             // Let go on the snooze button itself: keep its times up and take the next tap.
             if (menuView != null && menuView.onSnoozeButton) {
                 keepOpenForTap(menuView)
+                return
+            }
+            // Let go on the cross: close every floating window Halo opened.
+            if (menuView != null && menuView.onCloseButton) {
+                removeMenu()
+                FloatingWindows.closeAll(ctx)
                 return
             }
             // Let go on the brightness or volume slider: the change is already made, just close.

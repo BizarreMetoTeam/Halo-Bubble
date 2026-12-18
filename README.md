@@ -69,6 +69,14 @@ intent, and the system starts the app inside the floating window, as it does for
   can bubble** (the switch in Halo takes you there).
 - Apps that don't support resizable windows (some games) can't float, the same as with the launcher.
 - Work-profile apps, shortcuts and quick actions open as usual.
+- With floating windows on, the menu shows a button with a cross that closes every floating window
+  Halo opened: next to snooze on the dial, at the foot of the favourites in the sidebar.
+
+### Sidebar menu
+
+**Gestures > Hold > Menu style > Sidebar** swaps the half-ring dial for panels along the bubble's edge:
+favourites next to the bubble, recent apps beyond them. Hold, slide, let go works the same, and so do
+folders. The sidebar has no brightness/volume sliders or snooze button; switch back to **Dial** for those.
 
 ## What you can do with it
 

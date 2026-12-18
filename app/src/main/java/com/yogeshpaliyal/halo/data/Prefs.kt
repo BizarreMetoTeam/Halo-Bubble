@@ -57,6 +57,7 @@ object Prefs {
     const val KEY_SWITCH_COUNT = "switch_count"
     const val KEY_SNOOZED_UNTIL = "snoozed_until"
     const val KEY_FLOATING_WINDOWS = "floating_windows"
+    const val KEY_MENU_STYLE = "menu_style"
 
     private fun sp(context: Context): SharedPreferences =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -256,6 +257,15 @@ object Prefs {
     /** Open apps from the dial in a floating window (a system bubble) instead of full screen. */
     fun floatingWindows(context: Context): Boolean = sp(context).getBoolean(KEY_FLOATING_WINDOWS, false)
     fun setFloatingWindows(context: Context, on: Boolean) = sp(context).edit { putBoolean(KEY_FLOATING_WINDOWS, on) }
+
+    /** Dial (half-rings) or sidebar (edge panels). */
+    fun menuStyle(context: Context): MenuStyle =
+        sp(context).getString(KEY_MENU_STYLE, null)
+            ?.let { runCatching { MenuStyle.valueOf(it) }.getOrNull() }
+            ?: MenuStyle.DIAL
+
+    fun setMenuStyle(context: Context, style: MenuStyle) =
+        sp(context).edit { putString(KEY_MENU_STYLE, style.name) }
 
     /** Show dots for apps with notifications. Off by default: it needs Notification access. */
     fun notificationDots(context: Context): Boolean = sp(context).getBoolean(KEY_NOTIFICATION_DOTS, false)

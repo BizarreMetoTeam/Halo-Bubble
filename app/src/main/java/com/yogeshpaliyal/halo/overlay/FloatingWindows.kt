@@ -213,6 +213,14 @@ object FloatingWindows {
         return bitmap
     }
 
+    /** How many floating windows Halo has open (bubbles the user dragged away don't count). */
+    fun openCount(context: Context): Int {
+        if (!supported) return 0
+        val nm = context.getSystemService(NotificationManager::class.java)
+        return runCatching { nm.activeNotifications }.getOrDefault(emptyArray())
+            .count { it.notification.channelId == CHANNEL_ID && (it.notification.flags and Notification.FLAG_BUBBLE) != 0 }
+    }
+
     /** Closes every floating window Halo opened (removing a bubble's notification closes it). Returns how many. */
     fun closeAll(context: Context): Int {
         if (!supported) return 0
