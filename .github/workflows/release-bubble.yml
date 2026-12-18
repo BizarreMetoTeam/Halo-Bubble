@@ -1,9 +1,10 @@
 name: Halo Bubble release
 
-# Push a tag like v1.0.0: builds the release APK and publishes it as a GitHub release.
+# Push to the "release" branch: builds the release APK and publishes it as a GitHub release,
+# tagged v<versionName> from app/build.gradle.kts (skipped if that release already exists).
 on:
   push:
-    tags: ["v*"]
+    branches: [release]
 
 permissions:
   contents: write
@@ -28,10 +29,15 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
         run: |
+          TAG="v$(grep -oP 'versionName = "\K[0-9.]+(?=")' app/build.gradle.kts)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; bump versionName to publish a new one."
+            exit 0
+          fi
           cp app/build/outputs/apk/release/app-release.apk "halo-bubble-$TAG.apk"
           gh release create "$TAG" "halo-bubble-$TAG.apk" \
             --title "Halo Bubble $TAG" \
             --notes-file .github/release-notes.md \
+            --target "$GITHUB_SHA" \
             --latest
