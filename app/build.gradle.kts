@@ -46,7 +46,7 @@ android {
         // Debug installs next to the Play/release app: its own package, name and icon.
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            versionNameSuffix = "-bubble-debug"
         }
         release {
             if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
