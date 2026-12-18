@@ -14,3 +14,7 @@ recorded_at,tag,asset_id,asset_name,download_count
 2026-12-18T21:27:01+00:00,v1.0.1,903074359,halo-bubble-v1.0.1.apk,0
 2026-12-18T21:27:01+00:00,v1.0.0,903039863,halo-bubble-v1.0.0.apk,1
 2026-12-18T21:27:01+00:00,latest-master,903069764,halo-debug.apk,0
+2026-12-18T21:35:36+00:00,v1.0.2,903096176,halo-bubble-v1.0.2.apk,0
+2026-12-18T21:35:36+00:00,v1.0.1,903074359,halo-bubble-v1.0.1.apk,1
+2026-12-18T21:35:36+00:00,v1.0.0,903039863,halo-bubble-v1.0.0.apk,1
+2026-12-18T21:35:36+00:00,latest-master,903092550,halo-debug.apk,0
