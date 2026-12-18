@@ -19,8 +19,7 @@ import kotlin.math.abs
  * The "Edge handle" trigger: a thin line at the screen edge instead of the bubble, like the
  * smart sidebar on OnePlus phones.
  *
- * Swipe it inwards and the sidebar slides in: keep sliding onto an app and let go to open it,
- * or let go anywhere and tap an app. A tap on the line opens the sidebar too. Sliding along the
+ * Swipe it inwards (or tap it) and the sidebar slides in, then tap an app. Sliding along the
  * line moves it up or down the edge.
  */
 @SuppressLint("ViewConstructor")

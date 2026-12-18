@@ -81,9 +81,12 @@ folders. The sidebar has no brightness/volume sliders or snooze button; switch b
 ### Edge handle
 
 **Gestures > Hold > Open the menu from > Edge handle** replaces the bubble with a thin line on the screen
-edge, like the OnePlus smart sidebar. Swipe it inwards and the sidebar slides in: keep sliding onto an
-app and let go, or let go anywhere and tap an app. Tap the line to open the sidebar too, and slide along
-it to move it up or down. It uses the bubble's side setting.
+edge, like the OnePlus smart sidebar. Swipe it inwards (or tap it) and the sidebar slides in; then tap an
+app. Slide along the line to move it up or down. It uses the bubble's side setting.
+
+The sidebar never opens an app from the opening gesture itself: it slides in and waits for a tap. Its
+height on screen (same in portrait and landscape) and how many icons a column shows before it scrolls
+are under **Gestures > Hold**. The close-floating-windows button stays put below the scrolling apps.
 
 ## What you can do with it
 

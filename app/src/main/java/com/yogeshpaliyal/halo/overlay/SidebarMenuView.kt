@@ -21,7 +21,6 @@ import android.view.animation.DecelerateInterpolator
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.Prefs
-import com.yogeshpaliyal.halo.data.SidebarPosition
 import kotlin.math.abs
 
 /**
@@ -29,8 +28,9 @@ import kotlin.math.abs
  * instead of the half-rings of [RadialMenuView].
  *
  * Favourites sit in the column next to the bubble and recent apps in a second column beyond it.
- * Hold the bubble, slide onto an app and let go; or tap the bubble and tap an app. Resting on
- * (or tapping) a folder swaps the recents column for the folder's apps.
+ * Whatever opens it (hold, swipe or tap), it just slides in and waits: tap an app to open it, so
+ * a quick gesture never opens one by accident. Tapping a folder swaps the recents column for the
+ * folder's apps. Columns longer than the row limit scroll.
  *
  * With floating windows on, a button with a cross at the foot of the favourites column closes
  * every floating window Halo opened.
@@ -50,8 +50,10 @@ class SidebarMenuView(
     private val bottomInset: Int = 0,
     private val showCloseFloating: Boolean = false,
     private val floatingOpen: Int = 0,
-    /** Where the panels sit up and down the edge (Settings). */
-    private val position: SidebarPosition = SidebarPosition.NEAR,
+    /** Where the panels sit up and down the free space: 0 = top, 1 = bottom (Settings). */
+    private val offset: Float = 0.5f,
+    /** Most app rows a column shows before it scrolls (Settings). */
+    private val maxRows: Int = 6,
 ) : MenuOverlay(context) {
 
     private val density = resources.displayMetrics.density
@@ -72,12 +74,11 @@ class SidebarMenuView(
      * One vertical panel of icons. [top] is the top of its visible part and [viewH] that part's
      * height; when the apps don't fit on screen the panel scrolls by [scroll].
      */
-    private class Column(val items: List<AppEntry>, val index: Int, var extraCell: Boolean = false) {
+    private class Column(val items: List<AppEntry>, val index: Int, var hasClose: Boolean = false) {
         var top = 0f
         var viewH = 0f
         var scroll = 0f
         var contentH = 0f
-        val cells: Int get() = items.size + if (extraCell) 1 else 0
         val maxScroll: Float get() = (contentH - viewH).coerceAtLeast(0f)
     }
 
@@ -90,7 +91,7 @@ class SidebarMenuView(
 
     init {
         // The close button sits at the foot of the column next to the edge, whichever that is.
-        if (showCloseFloating) (favColumn ?: recentColumn)?.extraCell = true
+        if (showCloseFloating) (favColumn ?: recentColumn)?.hasClose = true
     }
 
     /** The folder whose apps replace the recents column right now, and its favourites row. */
@@ -173,40 +174,38 @@ class SidebarMenuView(
         return if (onRightEdge) width - fromEdge + slide else fromEdge - slide
     }
 
-    private fun columnHeight(c: Column): Float = c.cells * cell
-
     /**
-     * Places every column between the status and navigation bars: next to the bubble or handle,
-     * or at the top, middle or bottom (Settings). Columns too tall for the screen scroll.
+     * Places the columns between the status and navigation bars, at the same relative height in
+     * portrait and landscape ([offset]). Each shows at most [maxRows] apps and scrolls past
+     * that; the close button sits below the apps and never scrolls.
      */
     private fun layoutColumns() {
         val lo = topInset + pad + px(8f)
         val hi = height - bottomInset - pad - px(8f)
         val avail = (hi - lo).coerceAtLeast(cell)
-        val y = anchorScreenY - screenLoc[1]
-        fun place(c: Column, centre: Float) {
-            c.contentH = columnHeight(c)
-            c.viewH = minOf(c.contentH, avail)
+        fun size(c: Column) {
+            val closeH = if (c.hasClose) cell else 0f
+            c.contentH = c.items.size * cell
+            val fit = kotlin.math.floor((avail - closeH) / cell).coerceAtLeast(1f) * cell
+            c.viewH = minOf(c.contentH, maxRows.coerceAtLeast(1) * cell, fit)
             c.scroll = c.scroll.coerceIn(0f, c.maxScroll)
-            val wanted = when (position) {
-                SidebarPosition.TOP -> lo
-                SidebarPosition.CENTER -> (lo + hi - c.viewH) / 2f
-                SidebarPosition.BOTTOM -> hi - c.viewH
-                SidebarPosition.NEAR -> centre - c.viewH / 2f
-            }
-            c.top = wanted.coerceIn(lo, maxOf(lo, hi - c.viewH))
         }
-        listOfNotNull(favColumn, recentColumn).forEach { place(it, y) }
+        listOfNotNull(favColumn, recentColumn).forEach { c ->
+            size(c)
+            val panelH = c.viewH + if (c.hasClose) cell else 0f
+            c.top = lo + (avail - panelH).coerceAtLeast(0f) * offset.coerceIn(0f, 1f)
+        }
         folderColumn?.let { c ->
             // Next to its folder, as far as the screen allows.
             val fav = favColumn ?: return@let
-            c.contentH = columnHeight(c)
-            c.viewH = minOf(c.contentH, avail)
-            c.scroll = c.scroll.coerceIn(0f, c.maxScroll)
+            size(c)
             val folderY = rowY(fav, folderRow)
             c.top = (folderY - c.viewH / 2f).coerceIn(lo, maxOf(lo, hi - c.viewH))
         }
     }
+
+    /** Centre of the close button: just below the column's visible apps. */
+    private fun closeY(c: Column): Float = c.top + c.viewH + cell / 2f
 
     private fun rowY(c: Column, row: Int): Float = c.top + (row + 0.5f) * cell - c.scroll
 
@@ -233,23 +232,24 @@ class SidebarMenuView(
         if (bestDx > reach) return -1 to -1
         // Just past the panel's ends still counts while sliding, not for a tap.
         val slack = if (tap) 0f else cell
-        if (ly < c.top - slack || ly > c.top + c.viewH + slack) return -1 to -1
+        val bottom = c.top + c.viewH + if (c.hasClose) cell else 0f
+        if (ly < c.top - slack || ly > bottom + slack) return -1 to -1
+        if (c.hasClose && ly >= c.top + c.viewH) return c.index to c.items.size
+        if (c.items.isEmpty()) return -1 to -1
         val inside = ly.coerceIn(c.top, c.top + c.viewH - 1f)
         val row = kotlin.math.floor((inside - c.top + c.scroll) / cell).toInt()
-        return c.index to row.coerceIn(0, c.cells - 1)
+        return c.index to row.coerceIn(0, c.items.lastIndex)
     }
 
     // --- finger -----------------------------------------------------------------------------
 
     override fun updateFinger(rawX: Float, rawY: Float): Boolean {
-        if (!laidOut) return false
+        // Only taps pick: while the opening gesture is still under way, nothing is chosen.
+        if (!laidOut || onPick == null) return false
         getLocationOnScreen(screenLoc)
         layoutColumns()
-        lastRawX = rawX
-        lastRawY = rawY
         val lx = rawX - screenLoc[0]
         val ly = rawY - screenLoc[1]
-        if (onPick == null) updateAutoScroll(lx, ly)
         var (col, row) = hitTest(lx, ly)
         // Back in the favourites on another row: fold the open folder away.
         if (openFolder != null && col == 0 && row != folderRow) {
@@ -259,7 +259,7 @@ class SidebarMenuView(
             row = again.second
         }
         val column = columns.firstOrNull { it.index == col }
-        val onClose = column != null && column.extraCell && row == column.items.size
+        val onClose = column != null && column.hasClose && row == column.items.size
         val app = if (column != null && !onClose) column.items.getOrNull(row) else null
         val changed = col != selCol || row != selRow
         selCol = col
@@ -279,53 +279,6 @@ class SidebarMenuView(
     override fun endSlider(): Boolean = false
 
     // --- scrolling --------------------------------------------------------------------------
-
-    private var lastRawX = 0f
-    private var lastRawY = 0f
-    /** Sliding: the column being scrolled by resting near one of its ends, and which way. */
-    private var autoColumn: Column? = null
-    private var autoSpeed = 0f
-    private val autoScroll = object : Runnable {
-        override fun run() {
-            val c = autoColumn ?: return
-            val before = c.scroll
-            c.scroll = (c.scroll + autoSpeed).coerceIn(0f, c.maxScroll)
-            if (c.scroll == before) {
-                autoColumn = null
-                return
-            }
-            // Re-pick whatever is under the still finger now that the apps moved.
-            updateFinger(lastRawX, lastRawY)
-            invalidate()
-            postOnAnimation(this)
-        }
-    }
-
-    /** Finger resting near a long column's top or bottom: scroll it, faster closer to the end. */
-    private fun updateAutoScroll(lx: Float, ly: Float) {
-        val c = columns.firstOrNull { abs(lx - columnX(it.index)) < colW / 2f + px(24f) }
-            ?.takeIf { it.maxScroll > 0f }
-        val zone = cell * 0.8f
-        val speed = when {
-            c == null -> 0f
-            ly < c.top + zone && c.scroll > 0f -> -px(14f) * ((c.top + zone - ly) / zone).coerceIn(0.2f, 1.5f)
-            ly > c.top + c.viewH - zone && c.scroll < c.maxScroll ->
-                px(14f) * ((ly - (c.top + c.viewH - zone)) / zone).coerceIn(0.2f, 1.5f)
-            else -> 0f
-        }
-        if (speed == 0f) {
-            autoColumn = null
-            removeCallbacks(autoScroll)
-            return
-        }
-        autoSpeed = speed
-        if (autoColumn == null) {
-            autoColumn = c
-            postOnAnimation(autoScroll)
-        } else {
-            autoColumn = c
-        }
-    }
 
     /** Tap mode: the column a finger is dragging up or down, its start, and a fling after. */
     private var dragColumn: Column? = null
@@ -509,7 +462,6 @@ class SidebarMenuView(
 
     override fun onDetachedFromWindow() {
         removeCallbacks(openFolderLater)
-        removeCallbacks(autoScroll)
         velocity?.recycle()
         velocity = null
         folderAnim?.cancel()
@@ -570,15 +522,15 @@ class SidebarMenuView(
                     canvas.drawCircle(bx, by, size * 0.11f, badgePaint)
                 }
             }
-            if (c.extraCell) {
-                val y = rowY(c, c.items.size)
-                drawClose(canvas, x, y, fade)
+            canvas.restore()
+            if (c.hasClose) {
+                val y = closeY(c)
+                drawClose(canvas, x, y, fade, divider = c.items.isNotEmpty())
                 if (closeHover) {
                     selX = x
                     selY = y
                 }
             }
-            canvas.restore()
             drawScrollHints(canvas, c, x, fade)
         }
 
@@ -605,7 +557,8 @@ class SidebarMenuView(
         }
         if (c.scroll < c.maxScroll - 1f) {
             closeLine.alpha = (fade * 170).toInt()
-            val y = c.top + c.viewH + pad / 2f
+            // Above the close button's divider when there is one, else in the panel's margin.
+            val y = c.top + c.viewH + if (c.hasClose) -px(7f) else pad / 2f
             canvas.drawLine(x - a, y - a / 2f, x, y + a / 2f, closeLine)
             canvas.drawLine(x, y + a / 2f, x + a, y - a / 2f, closeLine)
         }
@@ -615,7 +568,7 @@ class SidebarMenuView(
     /** Rounded panel behind one column, with the theme's edge lines. */
     private fun drawPanel(canvas: Canvas, c: Column, x: Float, fade: Float) {
         val top = c.top - pad
-        val bottom = c.top + c.viewH + pad
+        val bottom = c.top + c.viewH + (if (c.hasClose) cell else 0f) + pad
         rect.set(x - colW / 2f, top, x + colW / 2f, bottom)
         val r = colW / 2f
         panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
@@ -630,7 +583,7 @@ class SidebarMenuView(
     }
 
     /** Close-all button at the foot of the favourites: a cross, dimmed with nothing open. */
-    private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float) {
+    private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float, divider: Boolean) {
         val active = floatingOpen > 0
         val f = fade * if (active) 1f else 0.45f
         val r = iconSize * 0.42f
@@ -639,7 +592,7 @@ class SidebarMenuView(
         closeLine.color = theme.hintText
         closeLine.alpha = (fade * 70).toInt()
         closeLine.strokeWidth = px(1.5f)
-        canvas.drawLine(x - colW * 0.28f, y - cell / 2f, x + colW * 0.28f, y - cell / 2f, closeLine)
+        if (divider) canvas.drawLine(x - colW * 0.28f, y - cell / 2f, x + colW * 0.28f, y - cell / 2f, closeLine)
         closeLine.strokeWidth = px(2.5f)
         closeLine.alpha = (f * 255).toInt()
         canvas.drawCircle(x, y, r, closeLine)

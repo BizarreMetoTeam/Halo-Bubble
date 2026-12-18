@@ -462,7 +462,8 @@ class HaloService : Service() {
             bottomInset = bottom,
             showCloseFloating = floatingOn,
             floatingOpen = if (floatingOn) FloatingWindows.openCount(this) else 0,
-            position = Prefs.sidebarPosition(this),
+            offset = Prefs.sidebarOffset(this),
+            maxRows = Prefs.sidebarRows(this),
         )
         addMenuWindow(view, tapMode, owner = null)
         menuFromHandle = true
@@ -599,7 +600,8 @@ class HaloService : Service() {
             bottomInset = bottom,
             showCloseFloating = floatingOn,
             floatingOpen = floatingOpen,
-            position = Prefs.sidebarPosition(this),
+            offset = Prefs.sidebarOffset(this),
+            maxRows = Prefs.sidebarRows(this),
         )
     }
 
@@ -978,6 +980,11 @@ class HaloService : Service() {
                 keepOpenForTap(menuView)
                 return
             }
+            // Sidebar: the hold only brings it in; it waits for a tap on an app.
+            if (menuView is SidebarMenuView) {
+                keepOpenForTap(menuView)
+                return
+            }
             removeMenu()
             target?.let { launch(it, Stats.Kind.DIAL) }
         }
@@ -1046,42 +1053,15 @@ class HaloService : Service() {
             return if (max <= top) top else y.coerceIn(top, max)
         }
 
-        override fun onHandleOpen(rawX: Float, rawY: Float) = showHandleMenu(this, tapMode = false)
+        // The swipe only brings the sidebar in; the app is then chosen with a tap, so a quick
+        // swipe never opens one by accident. The rest of the gesture is ignored.
+        override fun onHandleOpen(rawX: Float, rawY: Float) = showHandleMenu(this, tapMode = true)
 
-        override fun onHandleMove(rawX: Float, rawY: Float) {
-            if (!menuFromHandle) return
-            if (menu?.updateFinger(rawX, rawY) == true && Prefs.haptics(ctx)) {
-                view?.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-            }
-        }
+        override fun onHandleMove(rawX: Float, rawY: Float) = Unit
 
-        override fun onHandleRelease(rawX: Float, rawY: Float) {
-            if (!menuFromHandle) return
-            val menuView = menu ?: return
-            menuView.updateFinger(rawX, rawY)
-            if (menuView.onCloseButton) {
-                removeMenu()
-                FloatingWindows.closeAll(ctx)
-                return
-            }
-            val target = menuView.selected
-            if (target == null) {
-                // Let go off the apps: the sidebar stays in, waiting for a tap.
-                keepOpenForTap(menuView)
-                return
-            }
-            if (target.isFolder) {
-                menuView.openSelectedFolder()
-                keepOpenForTap(menuView)
-                return
-            }
-            removeMenu()
-            launch(target, Stats.Kind.DIAL)
-        }
+        override fun onHandleRelease(rawX: Float, rawY: Float) = Unit
 
-        override fun onHandleCancel() {
-            if (menuFromHandle) removeMenu()
-        }
+        override fun onHandleCancel() = Unit
 
         override fun onHandleTap() = showHandleMenu(this, tapMode = true)
 

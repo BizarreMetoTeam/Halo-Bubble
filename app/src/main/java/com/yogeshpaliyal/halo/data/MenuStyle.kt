@@ -21,11 +21,3 @@ enum class TriggerStyle(@StringRes val labelRes: Int, @StringRes val detailRes: 
     HANDLE(R.string.trigger_handle, R.string.trigger_handle_detail),
 }
 
-/** Where the sidebar's panels sit along the edge. */
-enum class SidebarPosition(@StringRes val labelRes: Int, @StringRes val detailRes: Int) {
-    /** Centred on the bubble or handle, as far as the screen allows. */
-    NEAR(R.string.sidebar_pos_near, R.string.sidebar_pos_near_detail),
-    TOP(R.string.sidebar_pos_top, R.string.sidebar_pos_top_detail),
-    CENTER(R.string.sidebar_pos_center, R.string.sidebar_pos_center_detail),
-    BOTTOM(R.string.sidebar_pos_bottom, R.string.sidebar_pos_bottom_detail),
-}

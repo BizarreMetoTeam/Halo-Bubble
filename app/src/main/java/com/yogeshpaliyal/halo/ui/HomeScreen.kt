@@ -238,7 +238,8 @@ fun HomeScreen() {
     var floating by remember { mutableStateOf(Prefs.floatingWindows(context)) }
     var menuStyle by remember { mutableStateOf(Prefs.menuStyle(context)) }
     var trigger by remember { mutableStateOf(Prefs.trigger(context)) }
-    var sidebarPosition by remember { mutableStateOf(Prefs.sidebarPosition(context)) }
+    var sidebarOffset by remember { mutableFloatStateOf(Prefs.sidebarOffset(context)) }
+    var sidebarRows by remember { mutableIntStateOf(Prefs.sidebarRows(context)) }
     val floatingAllowed = remember(resumeTick) { FloatingWindows.allowed(context) }
     val openBubbleSettings = {
         runCatching { context.startActivity(FloatingWindows.settingsIntent(context)) }
@@ -448,8 +449,10 @@ fun HomeScreen() {
                     onMenuStyle = { menuStyle = it; Prefs.setMenuStyle(context, it) },
                     trigger = trigger,
                     onTrigger = { trigger = it; Prefs.setTrigger(context, it) },
-                    sidebarPosition = sidebarPosition,
-                    onSidebarPosition = { sidebarPosition = it; Prefs.setSidebarPosition(context, it) },
+                    sidebarOffset = sidebarOffset,
+                    onSidebarOffset = { sidebarOffset = it; Prefs.setSidebarOffset(context, it) },
+                    sidebarRows = sidebarRows,
+                    onSidebarRows = { sidebarRows = it; Prefs.setSidebarRows(context, it) },
                 )
                 }
             }

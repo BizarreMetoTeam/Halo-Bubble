@@ -84,7 +84,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.yogeshpaliyal.halo.data.MenuStyle
 import com.yogeshpaliyal.halo.data.TriggerStyle
-import com.yogeshpaliyal.halo.data.SidebarPosition
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.BubbleSize
 import com.yogeshpaliyal.halo.data.HoldDelay
@@ -656,8 +655,10 @@ fun GesturesCard(
     onMenuStyle: (MenuStyle) -> Unit,
     trigger: TriggerStyle,
     onTrigger: (TriggerStyle) -> Unit,
-    sidebarPosition: SidebarPosition,
-    onSidebarPosition: (SidebarPosition) -> Unit,
+    sidebarOffset: Float,
+    onSidebarOffset: (Float) -> Unit,
+    sidebarRows: Int,
+    onSidebarRows: (Int) -> Unit,
 ) {
     val res = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -740,15 +741,46 @@ fun GesturesCard(
                 )
             }
             if (trigger == TriggerStyle.HANDLE || menuStyle == MenuStyle.SIDEBAR) {
-                ChoiceRow(
-                    icon = SettingIcons.Sidebar,
-                    title = stringResource(R.string.sidebar_position),
-                    value = sidebarPosition,
-                    options = SidebarPosition.entries,
-                    label = { res.getString(it.labelRes) },
-                    detail = { res.getString(it.detailRes) },
-                    optionIcon = { SettingIcons.Sidebar },
-                    onSelect = onSidebarPosition,
+                SettingRow(
+                    SettingIcons.Sidebar,
+                    stringResource(R.string.sidebar_position),
+                    stringResource(R.string.sidebar_position_body),
+                ) {
+                    Text(
+                        stringResource(
+                            when {
+                                sidebarOffset < 0.2f -> R.string.sidebar_pos_top
+                                sidebarOffset > 0.8f -> R.string.sidebar_pos_bottom
+                                else -> R.string.sidebar_pos_center
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = sidebarOffset,
+                    onValueChange = onSidebarOffset,
+                    valueRange = 0f..1f,
+                    modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
+                )
+                SettingRow(
+                    SettingIcons.Apps,
+                    stringResource(R.string.sidebar_rows),
+                    stringResource(R.string.sidebar_rows_body),
+                ) {
+                    Text(
+                        sidebarRows.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = sidebarRows.toFloat(),
+                    onValueChange = { onSidebarRows(it.roundToInt()) },
+                    valueRange = Prefs.MIN_SIDEBAR_ROWS.toFloat()..Prefs.MAX_SIDEBAR_ROWS.toFloat(),
+                    steps = Prefs.MAX_SIDEBAR_ROWS - Prefs.MIN_SIDEBAR_ROWS - 1,
+                    modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
                 )
             }
             ChoiceRow(
