@@ -231,6 +231,28 @@ object FloatingWindows {
         return ours.size
     }
 
+    /**
+     * Clears everything Halo ever handed SystemUI for floating windows: every bubble's
+     * notification, every conversation shortcut behind them, and the channel itself (it comes
+     * back on the next bubble). For a bubble that got stuck and no longer opens.
+     */
+    fun reset(context: Context) {
+        if (!supported) return
+        val nm = context.getSystemService(NotificationManager::class.java)
+        runCatching { nm.activeNotifications }.getOrDefault(emptyArray())
+            .filter { it.notification.channelId == CHANNEL_ID }
+            .forEach { nm.cancel(it.tag, it.id) }
+        val sm = context.getSystemService(ShortcutManager::class.java)
+        val ids = runCatching { sm.getShortcuts(ShortcutManager.FLAG_MATCH_DYNAMIC) }.getOrDefault(emptyList())
+            .map { it.id }
+            .filter { it.startsWith(SHORTCUT_PREFIX) }
+        if (ids.isNotEmpty()) {
+            runCatching { sm.removeLongLivedShortcuts(ids) }
+            runCatching { sm.removeDynamicShortcuts(ids) }
+        }
+        runCatching { nm.deleteNotificationChannel(CHANNEL_ID) }
+    }
+
     /** The app's main screen as a new document, so each bubble gets a task of its own. */
     private fun launchIntent(component: ComponentName): Intent =
         Intent(Intent.ACTION_MAIN)

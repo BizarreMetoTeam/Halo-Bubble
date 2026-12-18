@@ -425,6 +425,9 @@
     <string name="floating_channel_body">Holds the apps you open in a bubble. Keep it on for floating windows to work.</string>
     <string name="floating_message">%1$s in a floating window</string>
     <string name="floating_you">You</string>
+    <string name="floating_reset">Reset floating windows</string>
+    <string name="floating_reset_body">Closes every bubble Halo opened and clears what the system keeps for them. Use it if a bubble is stuck and won\'t open.</string>
+    <string name="floating_reset_done">Floating windows cleared</string>
     <string name="floating_none_open">No floating windows are open</string>
     <plurals name="floating_close_n">
         <item quantity="one">Close %d floating window</item>

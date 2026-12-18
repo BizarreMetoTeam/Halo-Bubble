@@ -155,6 +155,7 @@ fun FloatingWindowsCard(
     allowed: Boolean,
     onEnabled: (Boolean) -> Unit,
     onOpenBubbleSettings: () -> Unit,
+    onReset: () -> Unit,
 ) {
     SettingsGroup(stringResource(R.string.floating_group)) {
         if (!supported) {
@@ -177,6 +178,12 @@ fun FloatingWindowsCard(
                     stringResource(R.string.floating_allow),
                     if (allowed) stringResource(R.string.floating_allowed_body) else stringResource(R.string.floating_allow_body),
                     onClick = onOpenBubbleSettings,
+                )
+                ActionRow(
+                    SettingIcons.Floating,
+                    stringResource(R.string.floating_reset),
+                    stringResource(R.string.floating_reset_body),
+                    onClick = onReset,
                 )
             }
         }

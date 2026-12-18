@@ -486,6 +486,10 @@ fun HomeScreen() {
                             if (on && !floatingAllowed) openBubbleSettings()
                         },
                         onOpenBubbleSettings = openBubbleSettings,
+                        onReset = {
+                            FloatingWindows.reset(context)
+                            Toast.makeText(context, R.string.floating_reset_done, Toast.LENGTH_SHORT).show()
+                        },
                     )
                 }
             }
