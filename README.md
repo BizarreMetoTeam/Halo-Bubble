@@ -1,11 +1,11 @@
 # Halo stats
 
-Updated 2026-12-19T14:30:48+00:00 by the `Stats snapshot` workflow on [BizarreMetoTeam/Halo-Bubble](https://github.com/BizarreMetoTeam/Halo-Bubble).
+Updated 2026-12-19T15:11:51+00:00 by the `Stats snapshot` workflow on [BizarreMetoTeam/Halo-Bubble](https://github.com/BizarreMetoTeam/Halo-Bubble).
 Collected from GitHub's APIs only; the Halo app contains no tracking.
 
 | Metric | Value |
 | --- | --- |
-| Total APK downloads (all releases) | 32 |
+| Total APK downloads (all releases) | 35 |
 | Stars | 0 |
 | Forks | 0 |
 | Open issues and PRs | 0 |
@@ -14,7 +14,7 @@ Collected from GitHub's APIs only; the Halo app contains no tracking.
 
 | Release | Downloads |
 | --- | --- |
-| latest-master | 6 |
+| latest-master | 7 |
 | v1.1.0 | 3 |
 | v1.2.0 | 3 |
 | v1.0.0 | 2 |
@@ -27,5 +27,6 @@ Collected from GitHub's APIs only; the Halo app contains no tracking.
 | v1.2.5 | 2 |
 | v1.2.6 | 2 |
 | v1.3.0 | 2 |
+| v1.3.1 | 2 |
 
 Raw data: `downloads.csv`, `repo.csv`.
