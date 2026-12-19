@@ -1,6 +1,7 @@
-Halo Bubble 1.3.2
+Halo Bubble 1.3.3
 
-- Sidebar: starting a scroll no longer flashes the app's name. In a column that scrolls, the highlight and name wait a moment after the press, as Android's own lists do; a quick tap still opens the app.
-- Edge handle (from 1.3.1): only a swipe inwards opens the sidebar, and the touch strip is narrower so taps near the edge reach the app underneath.
+- Sidebar: a long tooltip (such as "No floating windows open" in Ukrainian) now wraps onto a second line instead of being cut off.
+- From 1.3.2: starting a scroll no longer flashes the app's name.
+- From 1.3.1: the edge handle opens only with a swipe, and its touch strip is narrower.
 
-Installs over 1.3.1. Signed with the key committed in this repository.
+Installs over 1.3.2. Signed with the key committed in this repository.

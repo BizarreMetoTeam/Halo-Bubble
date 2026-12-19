@@ -15,6 +15,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import android.graphics.RectF
+import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.HapticFeedbackConstants
@@ -824,24 +825,41 @@ class SidebarMenuView(
         closeLine.strokeWidth = px(2.5f)
     }
 
-    /** Name in a pill just past the outermost column, level with the highlighted item. */
+    /**
+     * Name in a pill just past the outermost column, level with the highlighted item. A text
+     * too long for the room beside the panel wraps onto a second line instead of being cut.
+     */
     private fun drawLabel(canvas: Canvas, text: String, y: Float, fade: Float) {
         val padText = px(10f)
-        val name = TextUtils.ellipsize(text, label, width * 0.5f, TextUtils.TruncateAt.END).toString()
-        val w = label.measureText(name) + padText * 2
-        val h = label.textSize + padText * 1.4f
+        val margin = px(8f)
         val outer = (columns.maxOfOrNull { it.index } ?: 0)
         val gap = colW / 2f + px(10f)
+        val room = if (onRightEdge) columnX(outer) - gap - margin else width - margin - (columnX(outer) + gap)
+        val maxText = (room - padText * 2).coerceIn(px(80f), width * 0.8f).toInt()
+        val textW = kotlin.math.min(label.measureText(text).toInt() + 1, maxText)
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, label, textW)
+            .setMaxLines(2)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .setIncludePad(false)
+            .build()
+        var lineW = 0f
+        for (i in 0 until layout.lineCount) lineW = kotlin.math.max(lineW, layout.getLineWidth(i))
+        val w = lineW + padText * 2
+        val h = layout.height + padText * 1.4f
         val left = if (onRightEdge) columnX(outer) - gap - w else columnX(outer) + gap
-        val x = left.coerceIn(px(8f), width - w - px(8f))
+        val x = left.coerceIn(margin, width - w - margin)
         val top = y - h / 2f
         rect.set(x, top, x + w, top + h)
         pill.alpha = (fade * if (pixel) 255 else Color.alpha(theme.pill)).toInt()
-        // Pixel: a Material plain tooltip (small corners); themed: a full pill.
-        val corner = if (pixel) px(6f) else h / 2f
+        // Pixel: a Material plain tooltip (small corners); themed: a full pill (rounder
+        // corners when it wraps).
+        val corner = if (pixel) px(6f) else kotlin.math.min(h / 2f, px(20f))
         canvas.drawRoundRect(rect, corner, corner, pill)
         label.alpha = (fade * 255).toInt()
-        canvas.drawText(name, x + padText, top + h / 2f - (label.descent() + label.ascent()) / 2f, label)
+        canvas.save()
+        canvas.translate(x + padText, top + (h - layout.height) / 2f)
+        layout.draw(canvas)
+        canvas.restore()
     }
 
     companion object {
