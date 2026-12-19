@@ -63,6 +63,8 @@ class SidebarMenuView(
     private val maxRows: Int = 6,
     /** Size of the icons and panels, 1 = standard (Settings). Text keeps its size. */
     private val scale: Float = 1f,
+    /** Pixel style: Material 3 panels in the phone's own colours, instead of the dial theme. */
+    private val pixel: Boolean = false,
 ) : MenuOverlay(context) {
 
     private val density = resources.displayMetrics.density
@@ -142,22 +144,43 @@ class SidebarMenuView(
         BubblePalette.refresh(context)
         DialColors.of(Prefs.dialTheme(context), Prefs.bubblePalette(context))
     }
+    private val pixelColors: PixelColors? = if (pixel) PixelColors.resolve(context) else null
     private val bandAlpha = Color.alpha(theme.band)
+    /** Pixel panels are opaque, like Quick Settings; the themed ones let the scrim through. */
+    private val panelAlpha = if (pixel) 255 else maxOf(bandAlpha, 170)
+    private val scrimAlpha = if (pixel) 90 else theme.scrimAlpha
     private val scrim = Paint().apply { color = theme.scrim }
-    private val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.band }
+    private val panel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = pixelColors?.surface ?: theme.band
+        // A soft Material elevation shadow for the Pixel style.
+        if (pixel) setShadowLayer(px(10f), 0f, px(3f), 0x40000000)
+    }
+    /** Pixel style: the pressed app's rounded-square highlight, and the close button. */
+    private val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pixelColors?.highlight ?: theme.glow }
+    private val closeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = pixelColors?.closeBg ?: theme.band
+        if (pixel) setShadowLayer(px(8f), 0f, px(2f), 0x40000000)
+    }
+    /** Text and line colour for hints and arrows. */
+    private val hintColor = pixelColors?.onSurfaceVariant ?: theme.hintText
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = px(if (theme.edgeGlow) 2f else 1.5f)
     }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.glow }
-    private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.pill }
+    private val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pixelColors?.tooltip ?: theme.pill }
     private val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = theme.pillText
+        color = pixelColors?.onTooltip ?: theme.pillText
         textSize = px(14f)
-        isFakeBoldText = true
+        if (pixel) {
+            // Pixel's own UI font where the phone has it (falls back to the system font).
+            typeface = android.graphics.Typeface.create("google-sans-text", android.graphics.Typeface.NORMAL)
+        } else {
+            isFakeBoldText = true
+        }
     }
     private val hint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = theme.hintText
+        color = pixelColors?.onSurfaceVariant ?: theme.hintText
         textSize = px(15f)
         textAlign = Paint.Align.CENTER
     }
@@ -181,7 +204,8 @@ class SidebarMenuView(
     /** Centre x of column [index], sliding in from the edge with [p]. */
     private fun columnX(index: Int, p: Float = 1f): Float {
         val fromEdge = edgeGap + pad + colW / 2f + index * (colW + colGap)
-        val slide = (1f - p.coerceIn(0f, 1f)) * px(36f)
+        // Not clamped above 1: the Pixel style's spring overshoots a little towards the middle.
+        val slide = (1f - p.coerceAtLeast(0f)) * px(36f)
         return if (onRightEdge) width - fromEdge + slide else fromEdge - slide
     }
 
@@ -491,7 +515,8 @@ class SidebarMenuView(
         anim?.cancel()
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 200
-            interpolator = DecelerateInterpolator(1.5f)
+            // Pixel style: Material Expressive's springy entrance.
+            interpolator = if (pixel) android.view.animation.OvershootInterpolator(1.1f) else DecelerateInterpolator(1.5f)
             addUpdateListener {
                 progress = it.animatedValue as Float
                 invalidate()
@@ -539,7 +564,7 @@ class SidebarMenuView(
         getLocationOnScreen(screenLoc)
         layoutColumns()
         val p = progress.coerceIn(0f, 1f)
-        scrim.alpha = (p * theme.scrimAlpha).toInt()
+        scrim.alpha = (p.coerceIn(0f, 1f) * scrimAlpha).toInt()
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrim)
 
         val cols = columns
@@ -559,7 +584,7 @@ class SidebarMenuView(
         cols.forEach { c ->
             val isFolder = c === folderColumn
             val fade = p * if (isFolder) folderProgress.coerceIn(0f, 1f) else 1f
-            val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else p)
+            val x = columnX(c.index, if (isFolder) minOf(p, folderProgress) else progress)
             drawPanel(canvas, c, x, fade)
             // A scrolling column draws its apps off screen first, then fades that picture out
             // smoothly towards both ends and puts it in place, so apps melt into the panel with no
@@ -599,14 +624,22 @@ class SidebarMenuView(
             if (y < lo || y > hi) return@forEachIndexed
             val isSel = c.index == selCol && row == selRow && !closeHover
             // Highlight sized to stay within its own row.
-            val size = iconSize * (if (isSel) 1.12f else 1f) * (0.7f + 0.3f * fade)
-            if (c === favColumn && openFolder != null && row == folderRow && !isSel) {
-                canvas.drawCircle(x, y, size * 0.66f, glow)
+            val grow = if (pixel) 1.04f else 1.12f
+            val size = iconSize * (if (isSel) grow else 1f) * (0.7f + 0.3f * fade)
+            val openFolderRow = c === favColumn && openFolder != null && row == folderRow && !isSel
+            if (pixel) {
+                // Material 3: a rounded-square container behind the pressed (or open) item.
+                if (isSel || openFolderRow) {
+                    val half = minOf(iconSize * 0.64f, cell / 2f - px(1f))
+                    rect.set(x - half, y - half, x + half, y + half)
+                    highlight.alpha = (fade * if (isSel) 255 else 140).toInt()
+                    canvas.drawRoundRect(rect, half * 0.62f, half * 0.62f, highlight)
+                }
+            } else {
+                if (openFolderRow) canvas.drawCircle(x, y, size * 0.66f, glow)
+                if (isSel) canvas.drawCircle(x, y, minOf(size * 0.68f, cell / 2f), glow)
             }
-            if (isSel) {
-                canvas.drawCircle(x, y, minOf(size * 0.68f, cell / 2f), glow)
-                selY = y
-            }
+            if (isSel) selY = y
             val half = (size / 2f).toInt()
             app.icon.setBounds(x.toInt() - half, y.toInt() - half, x.toInt() + half, y.toInt() + half)
             app.icon.alpha = (fade * if (app.available) 255 else 100).toInt()
@@ -684,7 +717,7 @@ class SidebarMenuView(
     /** Small arrows at a scrolling column's ends, fading in as there is more to scroll. */
     private fun drawScrollHints(canvas: Canvas, c: Column, x: Float, fade: Float) {
         if (c.maxScroll <= 0f) return
-        closeLine.color = theme.hintText
+        closeLine.color = hintColor
         closeLine.strokeWidth = px(2f)
         val a = px(5f) * scale
         val upAmount = (c.scroll / fadeLen).coerceIn(0f, 1f)
@@ -714,11 +747,12 @@ class SidebarMenuView(
     /** Rounded panel behind one column, with the theme's edge lines. */
     private fun drawPanel(canvas: Canvas, c: Column, x: Float, fade: Float) {
         rect.set(x - colW / 2f, panelTop(c), x + colW / 2f, panelBottom(c))
-        val r = colW / 2f
-        panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
+        // Pixel: Material's large rounded corners rather than a full pill, and no outline.
+        val r = if (pixel) minOf(colW / 2f, sp(PIXEL_CORNER_DP)) else colW / 2f
+        panel.alpha = (fade * panelAlpha).toInt()
         canvas.drawRoundRect(rect, r, r, panel)
         val color = theme.edgeOuter
-        if (color != 0) {
+        if (!pixel && color != 0) {
             edge.color = color
             edge.alpha = (fade * Color.alpha(color)).toInt()
             if (theme.edgeGlow) edge.setShadowLayer(px(7f), 0f, 0f, color) else edge.clearShadowLayer()
@@ -726,22 +760,37 @@ class SidebarMenuView(
         }
     }
 
-    /** Close-all: a round button of its own under the panel, with a thin cross. */
+    /**
+     * Close-all, a button of its own under the panel with a thin cross: round in the themed
+     * style, a Material rounded square in the secondary container colour in the Pixel style.
+     */
     private fun drawClose(canvas: Canvas, x: Float, y: Float, fade: Float) {
         val active = floatingOpen > 0
         val f = fade * if (active) 0.9f else 0.4f
         val r = closeD / 2f
-        panel.alpha = (fade * maxOf(bandAlpha, 170)).toInt()
-        canvas.drawCircle(x, y, r, panel)
-        val color = theme.edgeOuter
-        if (color != 0) {
-            edge.color = color
-            edge.alpha = (fade * Color.alpha(color)).toInt()
-            if (theme.edgeGlow) edge.setShadowLayer(px(7f), 0f, 0f, color) else edge.clearShadowLayer()
-            canvas.drawCircle(x, y, r, edge)
+        if (pixel) {
+            rect.set(x - r, y - r, x + r, y + r)
+            val corner = sp(PIXEL_CORNER_DP) * 0.7f
+            closeFill.alpha = (fade * 255).toInt()
+            canvas.drawRoundRect(rect, corner, corner, closeFill)
+            if (closeHover) {
+                highlight.alpha = (fade * 255).toInt()
+                canvas.drawRoundRect(rect, corner, corner, highlight)
+            }
+            closeLine.color = pixelColors?.onClose ?: hintColor
+        } else {
+            panel.alpha = (fade * panelAlpha).toInt()
+            canvas.drawCircle(x, y, r, panel)
+            val color = theme.edgeOuter
+            if (color != 0) {
+                edge.color = color
+                edge.alpha = (fade * Color.alpha(color)).toInt()
+                if (theme.edgeGlow) edge.setShadowLayer(px(7f), 0f, 0f, color) else edge.clearShadowLayer()
+                canvas.drawCircle(x, y, r, edge)
+            }
+            if (closeHover) canvas.drawCircle(x, y, r * 0.85f, glow)
+            closeLine.color = hintColor
         }
-        if (closeHover) canvas.drawCircle(x, y, r * 0.85f, glow)
-        closeLine.color = theme.hintText
         closeLine.strokeWidth = px(2f)
         closeLine.alpha = (f * 255).toInt()
         val a = r * 0.3f
@@ -767,8 +816,10 @@ class SidebarMenuView(
         val x = left.coerceIn(px(8f), width - w - px(8f))
         val top = y - h / 2f
         rect.set(x, top, x + w, top + h)
-        pill.alpha = (fade * Color.alpha(theme.pill)).toInt()
-        canvas.drawRoundRect(rect, h / 2f, h / 2f, pill)
+        pill.alpha = (fade * if (pixel) 255 else Color.alpha(theme.pill)).toInt()
+        // Pixel: a Material plain tooltip (small corners); themed: a full pill.
+        val corner = if (pixel) px(6f) else h / 2f
+        canvas.drawRoundRect(rect, corner, corner, pill)
         label.alpha = (fade * 255).toInt()
         canvas.drawText(name, x + padText, top + h / 2f - (label.descent() + label.ascent()) / 2f, label)
     }
@@ -781,6 +832,8 @@ class SidebarMenuView(
         private const val COLUMN_GAP_DP = 8f
         private const val PANEL_PAD_DP = 12f
         private const val FOLDER_DWELL_MS = 280L
+        /** Pixel style: panel corner radius (Material's "extra large" shape). */
+        private const val PIXEL_CORNER_DP = 28f
         /** Samples along each eased fade gradient. */
         private const val FADE_STEPS = 8
         private const val CLOSE_GAP_DP = 10f

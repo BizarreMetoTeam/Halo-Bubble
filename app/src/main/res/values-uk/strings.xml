@@ -298,6 +298,11 @@
     <string name="sidebar_pos_top">Вгорі</string>
     <string name="sidebar_pos_center">Посередині</string>
     <string name="sidebar_pos_bottom">Внизу</string>
+    <string name="sidebar_style">Стиль сайдбару</string>
+    <string name="sidebar_style_pixel">Pixel</string>
+    <string name="sidebar_style_pixel_detail">Панелі Material 3 у кольорах телефона, як у швидких налаштуваннях</string>
+    <string name="sidebar_style_halo">Halo</string>
+    <string name="sidebar_style_halo_detail">Панелі-капсули в темі меню з розділу «Вигляд»</string>
     <string name="sidebar_size">Розмір сайдбару</string>
     <string name="sidebar_size_body">Наскільки великі іконки й панелі</string>
     <string name="sidebar_rows">Іконок до прокрутки</string>

@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import com.yogeshpaliyal.halo.R
 import com.yogeshpaliyal.halo.data.AppEntry
 import com.yogeshpaliyal.halo.data.MenuStyle
+import com.yogeshpaliyal.halo.data.SidebarStyle
 import com.yogeshpaliyal.halo.data.TriggerStyle
 import com.yogeshpaliyal.halo.data.AppRepository
 import com.yogeshpaliyal.halo.data.Folders
@@ -469,6 +470,7 @@ class HaloService : Service() {
             offset = Prefs.sidebarOffset(this),
             maxRows = Prefs.sidebarRows(this),
             scale = Prefs.sidebarScale(this),
+            pixel = Prefs.sidebarStyle(this) == SidebarStyle.PIXEL,
         )
         addMenuWindow(view, tapMode, owner = null)
     }
@@ -607,6 +609,7 @@ class HaloService : Service() {
             offset = Prefs.sidebarOffset(this),
             maxRows = Prefs.sidebarRows(this),
             scale = Prefs.sidebarScale(this),
+            pixel = Prefs.sidebarStyle(this) == SidebarStyle.PIXEL,
         )
     }
 

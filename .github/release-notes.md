@@ -1,6 +1,6 @@
-Halo Bubble 1.2.6
+Halo Bubble 1.3.0
 
-- Sidebar: swiping through the apps is clean now. Nothing lights up or buzzes as the finger travels; an app lights up only while you press it, and opens when you lift without moving.
-- Sidebar and dial: the scroll arrows and the close cross are drawn as single strokes, so there's no darker spot where their lines meet.
+- New **Pixel** sidebar style (now the default): opaque Material 3 panels in your phone's own colours, like Pixel's Quick Settings, with a soft shadow, a rounded-square highlight on the pressed app, a rounded close button, a Material tooltip for the app name in Google's own font, and a springy entrance. Light and dark follow the system.
+- The previous look is still there as the **Halo** style (Gestures > Sidebar > Sidebar style); it uses the menu theme from Appearance.
 
-Installs over 1.2.5. Signed with the key committed in this repository.
+Installs over 1.2.6. Signed with the key committed in this repository.

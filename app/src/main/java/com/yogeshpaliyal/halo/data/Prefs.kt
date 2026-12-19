@@ -67,6 +67,7 @@ object Prefs {
     private const val KEY_SIDEBAR_OFFSET = "sidebar_offset"
     private const val KEY_SIDEBAR_ROWS = "sidebar_rows"
     private const val KEY_SIDEBAR_SCALE = "sidebar_scale"
+    private const val KEY_SIDEBAR_STYLE = "sidebar_style"
     const val MIN_SIDEBAR_SCALE = 0.7f
     const val MAX_SIDEBAR_SCALE = 1.3f
     const val MIN_SIDEBAR_ROWS = 3
@@ -296,6 +297,14 @@ object Prefs {
     fun sidebarOffset(context: Context): Float = sp(context).getFloat(KEY_SIDEBAR_OFFSET, 0.5f)
     fun setSidebarOffset(context: Context, value: Float) =
         sp(context).edit { putFloat(KEY_SIDEBAR_OFFSET, value.coerceIn(0f, 1f)) }
+
+    /** Pixel (Material 3, phone colours) or Halo (menu theme) look for the sidebar. */
+    fun sidebarStyle(context: Context): SidebarStyle =
+        sp(context).getString(KEY_SIDEBAR_STYLE, null)
+            ?.let { runCatching { SidebarStyle.valueOf(it) }.getOrNull() }
+            ?: SidebarStyle.PIXEL
+    fun setSidebarStyle(context: Context, style: SidebarStyle) =
+        sp(context).edit { putString(KEY_SIDEBAR_STYLE, style.name) }
 
     /** Size of the sidebar's icons and panels, 1 = standard. */
     fun sidebarScale(context: Context): Float =

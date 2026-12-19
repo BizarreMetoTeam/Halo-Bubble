@@ -368,6 +368,11 @@
     <string name="sidebar_pos_top">Top</string>
     <string name="sidebar_pos_center">Middle</string>
     <string name="sidebar_pos_bottom">Bottom</string>
+    <string name="sidebar_style">Sidebar style</string>
+    <string name="sidebar_style_pixel">Pixel</string>
+    <string name="sidebar_style_pixel_detail">Material 3 panels in your phone\'s colours, like Quick Settings</string>
+    <string name="sidebar_style_halo">Halo</string>
+    <string name="sidebar_style_halo_detail">Pill panels in the menu theme from Appearance</string>
     <string name="sidebar_size">Sidebar size</string>
     <string name="sidebar_size_body">How big the icons and panels are</string>
     <string name="sidebar_rows">Icons before scrolling</string>

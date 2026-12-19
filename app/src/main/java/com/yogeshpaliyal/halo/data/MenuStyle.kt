@@ -21,3 +21,12 @@ enum class TriggerStyle(@StringRes val labelRes: Int, @StringRes val detailRes: 
     HANDLE(R.string.trigger_handle, R.string.trigger_handle_detail),
 }
 
+
+/** How the sidebar looks. */
+enum class SidebarStyle(@StringRes val labelRes: Int, @StringRes val detailRes: Int) {
+    /** Material 3 panels in the phone's own colours, like a Pixel's Quick Settings. */
+    PIXEL(R.string.sidebar_style_pixel, R.string.sidebar_style_pixel_detail),
+
+    /** Pill panels in the menu theme chosen under Appearance. */
+    HALO(R.string.sidebar_style_halo, R.string.sidebar_style_halo_detail),
+}
