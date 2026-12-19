@@ -402,6 +402,14 @@ class SidebarMenuView(
     private var movedAway = false
 
     /**
+     * In a scrolling column the highlight (and the name tooltip) waits a moment after the press,
+     * as Android's own lists do, so starting a scroll doesn't flash the app's name.
+     */
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private val pressLater = Runnable { if (!movedAway) updateFinger(downRawX, downRawY) }
+
+    /**
      * Tap mode. A press lights up the app under it; lifting without having moved opens it. Any
      * swipe drops the highlight: in a scrolling column it scrolls, elsewhere it does nothing. No
      * buzzing while the finger travels.
@@ -428,13 +436,21 @@ class SidebarMenuView(
                 dragStartScroll = dragColumn?.scroll ?: 0f
                 velocity?.recycle()
                 velocity = VelocityTracker.obtain().also { it.addMovement(event) }
-                // Light up what's under the finger (no tick: nothing is chosen yet).
-                updateFinger(event.rawX, event.rawY)
+                // Light up what's under the finger (no tick: nothing is chosen yet). Over a
+                // column that scrolls, wait a moment first in case this is a scroll.
+                downRawX = event.rawX
+                downRawY = event.rawY
+                removeCallbacks(pressLater)
+                if (dragColumn != null) {
+                    clearHighlight()
+                    postDelayed(pressLater, PRESS_DELAY_MS)
+                } else updateFinger(event.rawX, event.rawY)
             }
             MotionEvent.ACTION_MOVE -> {
                 velocity?.addMovement(event)
                 if (!movedAway && hypot(lx - dragStartX, ly - dragStartY) > touchSlop) {
                     movedAway = true
+                    removeCallbacks(pressLater)
                     clearHighlight()
                     dragging = dragColumn != null
                 }
@@ -458,6 +474,9 @@ class SidebarMenuView(
                 velocity?.recycle()
                 velocity = null
                 dragColumn = null
+                // A quick tap lifted before the highlight showed: pick what was pressed.
+                if (!movedAway && selRow < 0 && !closeHover) updateFinger(downRawX, downRawY)
+                removeCallbacks(pressLater)
                 val wasSwipe = movedAway
                 dragging = false
                 movedAway = false
@@ -485,6 +504,7 @@ class SidebarMenuView(
                 pick(sel)
             }
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(pressLater)
                 velocity?.recycle()
                 velocity = null
                 closeHover = false
@@ -825,6 +845,8 @@ class SidebarMenuView(
     }
 
     companion object {
+        /** How long a press in a scrolling column waits before it lights up. */
+        private const val PRESS_DELAY_MS = 150L
         private const val ICON_DP = 44f
         /** Height of one row: an icon and the space around it. */
         private const val CELL_DP = 60f
