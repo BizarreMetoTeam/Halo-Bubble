@@ -64,6 +64,9 @@ object Prefs {
     const val KEY_MENU_STYLE = "menu_style"
     const val KEY_TRIGGER = "trigger"
     const val KEY_HANDLE_POS = "handle_pos"
+    const val KEY_HANDLE_LEN = "handle_len"
+    const val MIN_HANDLE_LEN = 40f
+    const val MAX_HANDLE_LEN = 140f
     private const val KEY_SIDEBAR_OFFSET = "sidebar_offset"
     private const val KEY_SIDEBAR_ROWS = "sidebar_rows"
     private const val KEY_SIDEBAR_SCALE = "sidebar_scale"
@@ -327,6 +330,12 @@ object Prefs {
         if (usesSidebar(context)) MAX_SIDEBAR_FAVORITES else MAX_FAVORITES
 
     /** Edge handle height on screen: 0 = top, 1 = bottom of the free space, any orientation. */
+    /** Length of the edge handle's line in dp; the swipe area is just a little longer. */
+    fun handleLength(context: Context): Float =
+        sp(context).getFloat(KEY_HANDLE_LEN, 72f).coerceIn(MIN_HANDLE_LEN, MAX_HANDLE_LEN)
+    fun setHandleLength(context: Context, value: Float) =
+        sp(context).edit { putFloat(KEY_HANDLE_LEN, value.coerceIn(MIN_HANDLE_LEN, MAX_HANDLE_LEN)) }
+
     fun handlePosition(context: Context): Float = sp(context).getFloat(KEY_HANDLE_POS, 0.4f)
     fun setHandlePosition(context: Context, value: Float) =
         sp(context).edit { putFloat(KEY_HANDLE_POS, value.coerceIn(0f, 1f)) }

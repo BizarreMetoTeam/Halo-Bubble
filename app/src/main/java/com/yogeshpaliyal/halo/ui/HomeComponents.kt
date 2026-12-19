@@ -668,6 +668,8 @@ fun GesturesCard(
     onSidebarStyle: (SidebarStyle) -> Unit,
     handlePosition: Float,
     onHandlePosition: (Float) -> Unit,
+    handleLength: Float,
+    onHandleLength: (Float) -> Unit,
     handleOnRight: Boolean,
     onHandleSide: (Boolean) -> Unit,
 ) {
@@ -719,6 +721,23 @@ fun GesturesCard(
                     value = handlePosition,
                     onValueChange = onHandlePosition,
                     valueRange = 0f..1f,
+                    modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
+                )
+                SettingRow(
+                    SettingIcons.Edge,
+                    stringResource(R.string.handle_length),
+                    stringResource(R.string.handle_length_body),
+                ) {
+                    Text(
+                        stringResource(R.string.unit_dp, handleLength.roundToInt()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Slider(
+                    value = handleLength,
+                    onValueChange = onHandleLength,
+                    valueRange = Prefs.MIN_HANDLE_LEN..Prefs.MAX_HANDLE_LEN,
                     modifier = Modifier.padding(start = RowTextIndent, end = 20.dp),
                 )
             } else {

@@ -167,6 +167,7 @@ class HaloService : Service() {
                 handle?.readd()
             }
             Prefs.KEY_HANDLE_POS -> handle?.applyPosition()
+            Prefs.KEY_HANDLE_LEN -> handle?.readd()
             Prefs.KEY_TRIGGER -> {
                 // Swap the bubble for the handle (or back): rebuild the windows.
                 if (docks.isNotEmpty() || handle != null) {
@@ -1018,7 +1019,7 @@ class HaloService : Service() {
             val screen = screenSize()
             onRight = Prefs.bubbleOnRight(ctx)
             val w = touchWidth()
-            val h = px(HandleView.TOUCH_HEIGHT_DP)
+            val h = px(Prefs.handleLength(ctx) + 2 * HandleView.END_PAD_DP)
             params = overlayParams(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
             params.x = if (onRight) screen.x - w else 0
             params.y = yFor(Prefs.handlePosition(ctx))

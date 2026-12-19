@@ -71,7 +71,7 @@ class HandleView(
     override fun onDraw(canvas: Canvas) {
         val w = LINE_WIDTH_DP * density
         val inset = LINE_INSET_DP * density
-        val len = height * LINE_LENGTH
+        val len = (height - 2 * END_PAD_DP * density).coerceAtLeast(w)
         val pressed = state != State.IDLE
         val x = if (onRightEdge) width - inset - w else inset
         val top = (height - len) / 2f
@@ -136,11 +136,10 @@ class HandleView(
         const val TOUCH_WIDTH_DP = 14f
         /** Landscape: the strip widens towards the system's back-swipe zone, up to this. */
         const val LANDSCAPE_TOUCH_WIDTH_DP = 24f
-        const val TOUCH_HEIGHT_DP = 120f
+        /** The swipe area reaches this far past each end of the line (its length is a setting). */
+        const val END_PAD_DP = 6f
         private const val LINE_WIDTH_DP = 4f
         private const val LINE_INSET_DP = 3f
-        /** Share of the window's height the line covers. */
-        private const val LINE_LENGTH = 0.62f
         /** Swipe this many touch slops inwards to open; this many along the edge and it's ignored. */
         private const val OPEN_SLOP = 1.5f
         private const val DRAG_SLOP = 2f

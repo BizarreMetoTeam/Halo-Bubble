@@ -251,6 +251,7 @@ fun HomeScreen() {
     var sidebarScale by remember { mutableFloatStateOf(Prefs.sidebarScale(context)) }
     var sidebarStyle by remember { mutableStateOf(Prefs.sidebarStyle(context)) }
     var handlePosition by remember { mutableFloatStateOf(Prefs.handlePosition(context)) }
+    var handleLength by remember { mutableFloatStateOf(Prefs.handleLength(context)) }
     var handleOnRight by remember { mutableStateOf(Prefs.bubbleOnRight(context)) }
     var language by remember { mutableStateOf(Languages.current(context)) }
     val statusHidden = remember(resumeTick) { HaloService.statusNotificationHidden(context) }
@@ -500,6 +501,8 @@ fun HomeScreen() {
                     onSidebarStyle = { sidebarStyle = it; Prefs.setSidebarStyle(context, it) },
                     handlePosition = handlePosition,
                     onHandlePosition = { handlePosition = it; Prefs.setHandlePosition(context, it) },
+                    handleLength = handleLength,
+                    onHandleLength = { handleLength = it; Prefs.setHandleLength(context, it) },
                     handleOnRight = handleOnRight,
                     onHandleSide = { handleOnRight = it; Prefs.setBubbleOnRight(context, it) },
                 )
