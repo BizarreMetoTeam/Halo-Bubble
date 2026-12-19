@@ -19,7 +19,8 @@ import kotlin.math.abs
  * The "Edge handle" trigger: a thin line at the screen edge instead of the bubble, like the
  * smart sidebar on OnePlus phones.
  *
- * Swipe it inwards (or tap it) and the sidebar slides in, then tap an app. Its height is set in
+ * Swipe it inwards and the sidebar slides in, then tap an app. A plain tap does nothing, and the
+ * strip is kept narrow so taps near the edge mostly reach the app underneath. Its height is set in
  * the app (a slider), so a slide along the line does nothing and can't move it by accident.
  */
 @SuppressLint("ViewConstructor")
@@ -108,9 +109,9 @@ class HandleView(
             }
             MotionEvent.ACTION_UP -> {
                 when (state) {
-                    State.PRESSED -> listener.onHandleTap()
+                    // Only a swipe opens the sidebar; a plain tap is ignored.
                     State.OPEN -> listener.onHandleRelease(event.rawX, event.rawY)
-                    State.IGNORED, State.IDLE -> Unit
+                    State.PRESSED, State.IGNORED, State.IDLE -> Unit
                 }
                 state = State.IDLE
                 invalidate()
@@ -128,8 +129,11 @@ class HandleView(
     }
 
     companion object {
-        /** Window size: wide enough to catch a thumb, tall enough to find. */
-        const val TOUCH_WIDTH_DP = 22f
+        /**
+         * Window size. Narrow, so taps near the edge reach the app below (an overlay can't pass
+         * a touch on), yet a swipe from the screen edge still starts inside it.
+         */
+        const val TOUCH_WIDTH_DP = 14f
         const val TOUCH_HEIGHT_DP = 120f
         private const val LINE_WIDTH_DP = 4f
         private const val LINE_INSET_DP = 3f
