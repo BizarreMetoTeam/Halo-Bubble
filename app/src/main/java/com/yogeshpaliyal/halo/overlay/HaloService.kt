@@ -1017,7 +1017,7 @@ class HaloService : Service() {
         fun add() {
             val screen = screenSize()
             onRight = Prefs.bubbleOnRight(ctx)
-            val w = px(HandleView.TOUCH_WIDTH_DP)
+            val w = touchWidth()
             val h = px(HandleView.TOUCH_HEIGHT_DP)
             params = overlayParams(w, h, WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
             params.x = if (onRight) screen.x - w else 0
@@ -1027,6 +1027,21 @@ class HaloService : Service() {
             if (hiddenNow) v.alpha = 0f
             view = v
             wm.addView(v, params)
+        }
+
+        /**
+         * As wide as the system's back-swipe zone on that edge (and no wider), so a swipe that
+         * starts anywhere beside the line is ours and never turns into "back", in portrait and
+         * landscape alike. Taps outside that zone still reach the app below.
+         */
+        private fun touchWidth(): Int {
+            val min = px(HandleView.TOUCH_WIDTH_DP)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return min
+            val insets = runCatching {
+                wm.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.systemGestures())
+            }.getOrNull() ?: return min
+            val zone = if (onRight) insets.right else insets.left
+            return (zone + px(4f)).coerceIn(min, px(HandleView.MAX_TOUCH_WIDTH_DP))
         }
 
         fun remove() {

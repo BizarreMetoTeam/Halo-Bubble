@@ -20,8 +20,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Bumped by the "Release" GitHub workflow; don't edit by hand unless you mean it.
-        versionCode = 29
-        versionName = "1.3.3"
+        versionCode = 30
+        versionName = "1.3.4"
     }
 
     signingConfigs {
