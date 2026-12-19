@@ -1030,18 +1030,21 @@ class HaloService : Service() {
         }
 
         /**
-         * As wide as the system's back-swipe zone on that edge (and no wider), so a swipe that
-         * starts anywhere beside the line is ours and never turns into "back", in portrait and
-         * landscape alike. Taps outside that zone still reach the app below.
+         * Portrait: a narrow strip (taps beside it reach the app below). Landscape, where a
+         * swipe at the edge often starts a bit off the line and turns into "back": wider, up to
+         * the system's back-swipe zone but no more than [HandleView.LANDSCAPE_TOUCH_WIDTH_DP].
          */
         private fun touchWidth(): Int {
             val min = px(HandleView.TOUCH_WIDTH_DP)
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return min
+            val screen = screenSize()
+            if (screen.x <= screen.y) return min
+            val cap = px(HandleView.LANDSCAPE_TOUCH_WIDTH_DP)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return cap
             val insets = runCatching {
                 wm.currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.systemGestures())
-            }.getOrNull() ?: return min
+            }.getOrNull() ?: return cap
             val zone = if (onRight) insets.right else insets.left
-            return (zone + px(4f)).coerceIn(min, px(HandleView.MAX_TOUCH_WIDTH_DP))
+            return zone.coerceIn(min, cap)
         }
 
         fun remove() {

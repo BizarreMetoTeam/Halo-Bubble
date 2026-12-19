@@ -134,8 +134,8 @@ class HandleView(
          * a touch on), yet a swipe from the screen edge still starts inside it.
          */
         const val TOUCH_WIDTH_DP = 14f
-        /** The strip widens to the system's back-swipe zone, up to this. */
-        const val MAX_TOUCH_WIDTH_DP = 44f
+        /** Landscape: the strip widens towards the system's back-swipe zone, up to this. */
+        const val LANDSCAPE_TOUCH_WIDTH_DP = 24f
         const val TOUCH_HEIGHT_DP = 120f
         private const val LINE_WIDTH_DP = 4f
         private const val LINE_INSET_DP = 3f
