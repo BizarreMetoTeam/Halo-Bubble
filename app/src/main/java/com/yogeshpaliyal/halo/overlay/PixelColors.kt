@@ -30,30 +30,8 @@ class PixelColors(
                 Configuration.UI_MODE_NIGHT_YES
             fun c(id: Int) = context.getColor(id)
             return when {
-                // Android 14+: the exact Material 3 role colours.
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> if (dark) {
-                    PixelColors(
-                        c(android.R.color.system_surface_container_high_dark),
-                        c(android.R.color.system_primary_container_dark),
-                        c(android.R.color.system_on_surface_variant_dark),
-                        c(android.R.color.system_secondary_container_dark),
-                        c(android.R.color.system_on_secondary_container_dark),
-                        c(android.R.color.system_inverse_surface_dark),
-                        c(android.R.color.system_inverse_on_surface_dark),
-                    )
-                } else {
-                    PixelColors(
-                        c(android.R.color.system_surface_container_high_light),
-                        c(android.R.color.system_primary_container_light),
-                        c(android.R.color.system_on_surface_variant_light),
-                        c(android.R.color.system_secondary_container_light),
-                        c(android.R.color.system_on_secondary_container_light),
-                        // Inverse surface has no public light-theme colour; these are its tones.
-                        c(android.R.color.system_neutral1_800),
-                        c(android.R.color.system_neutral1_50),
-                    )
-                }
-                // Android 12-13: the same roles, built from the tonal palettes.
+                // Android 12+: the Material 3 roles, from the phone's tonal palettes (the role
+                // colours themselves aren't all public).
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) {
                     PixelColors(
                         c(android.R.color.system_neutral1_800),
