@@ -48,8 +48,9 @@ class PixelColors(
                         c(android.R.color.system_on_surface_variant_light),
                         c(android.R.color.system_secondary_container_light),
                         c(android.R.color.system_on_secondary_container_light),
-                        c(android.R.color.system_inverse_surface_light),
-                        c(android.R.color.system_inverse_on_surface_light),
+                        // Inverse surface has no public light-theme colour; these are its tones.
+                        c(android.R.color.system_neutral1_800),
+                        c(android.R.color.system_neutral1_50),
                     )
                 }
                 // Android 12-13: the same roles, built from the tonal palettes.
