@@ -56,7 +56,6 @@
     <string name="size_medium">Medium</string>
     <string name="size_large">Large</string>
     <string name="unit_ms">%d ms</string>
-    <string name="unit_dp">%d dp</string>
     <string name="unit_percent">%d%%</string>
 
     <!-- Common -->

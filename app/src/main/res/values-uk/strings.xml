@@ -45,7 +45,6 @@
     <string name="size_medium">Середній</string>
     <string name="size_large">Великий</string>
     <string name="unit_ms">%d мс</string>
-    <string name="unit_dp">%d dp</string>
     <string name="unit_percent">%d%%</string>
     <string name="done">Готово</string>
     <string name="allow">Дозволити</string>
@@ -311,6 +310,7 @@
     <string name="handle_position_body">Вище чи нижче на краю; однаково в портретному й альбомному режимі</string>
     <string name="handle_length">Довжина рисочки</string>
     <string name="handle_length_body">Наскільки довга рисочка; свайп ловить лише вона сама</string>
+    <string name="unit_dp">%d dp</string>
     <string name="menu_style">Стиль меню</string>
     <string name="menu_style_dial">Дуга</string>
     <string name="menu_style_dial_detail">Півкільця навколо бульбашки, з повзунками й паузою</string>
